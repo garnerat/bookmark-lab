@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Effort Dial Lab — Bellwether Insurance Agency — Bookmark Lab</title>
+<meta name="description" content="An illustrative effort dial for six fictional tasks at Bellwether Insurance Agency. Minutes, token units, and catch rates are made up, not benchmark data. No network calls.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231e3a5f'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="kicker">Illustrative simulation · Bellwether Insurance Agency</p>
+    <h1>Effort Dial Lab</h1>
+    <p class="lede">Bellwether Insurance Agency is a fictional six-person independent agency in Providence. Nora and Eli are fictional too. The portal takes quotes and claim notes. The office tools are a renewal list, a commission export, and a bind call to Larkspur Mutual, a fictional carrier.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/trq212/status/2103576349499855160">Thariq Shihipar (@trq212), “What is effort really?”</a> The companion write-up is <a href="https://claude.dev/blog/spending-your-effort/">“Spending your effort”</a> (25 Sep 2026).</p>
+    <blockquote>
+      <p>At a high level, effort gives the model an approximation of how much compute you want it to spend on the task.</p>
+    </blockquote>
+    <p class="source">The write-up treats higher effort as more verification, more edge-case testing, and more independent judgement, which also means more assumptions made on your behalf. That pays off when a task hides many edge cases, in security, hardware, and code review. On an HTML sanitizer task, strip every way of smuggling JavaScript, Fable 5.1 went from 1/5 at low to 5/5 at xhigh. A typical low attempt took about 2 minutes, wrote the filter in one pass, and tested a single handwritten page. A thorough run he traced finished in about 33 minutes: an adversarial review of the draft, a look through the parser, a standard suite, and a fuzzer. On a fully specified build, the effort levels landed much closer together. Low and medium stay useful when you want a quick starting point and you want to stay in the loop. For day-to-day feature work, the loop in the post is spec, interview for what is missing, implement on low, review and iterate on low, then verify and test on high.</p>
+    <p class="source">This page does not call a model. The six tasks, the minutes, the token units, and the catch counts are a scripted picture of that shape for Bellwether. xhigh is set at 33 minutes on the sanitizer so the thorough end of the curve is recognizable. It is not that benchmark run.</p>
+  </header>
+
+  <section class="caveat" aria-label="What this page is">
+    <p><strong>Illustrative, not benchmark data.</strong> Every minute, relative token unit, and catch count on this page was chosen for the demonstration. Low on the button is 1 token unit. Nothing here is a Terminal-Bench score, a price, or a measurement of any model. Nothing on this page calls a network.</p>
+    <noscript>
+      <p>JavaScript runs the dials. Without it, the three presets are these. The loop: interview on, low on the button, the sketch, the quote field, and the commission export, high on the claim-note sanitizer and the carrier review. 51 min, 46 units, 29 min of expected rework. The sanitizer catches 7 of 8. Low everything: 15 min, 12 units, 2 h 15 min of expected rework, and the sanitizer catches 1 of 8. Max everything: 4 h 33 min, 355 units, 11 min of expected rework. The button moves from 1 min to 32 min. First-pass fit stays at 97% and 99%. Illustrative figures, not benchmark data.</p>
+    </noscript>
+  </section>
+
+  <nav class="steps" aria-label="On this page">
+    <a href="#totals">Totals</a>
+    <a href="#tasks-section">Tasks</a>
+    <a href="#suite">Suite</a>
+    <a href="#takeaway">Takeaway</a>
+  </nav>
+
+  <section id="totals" aria-labelledby="totals-title">
+    <h2 id="totals-title">The backlog</h2>
+    <p>Six tasks for one afternoon of agent work. Pick a preset, or set each dial. The totals are this mix.</p>
+    <div class="tries" id="presets" role="group" aria-label="Presets">
+      <button type="button" id="preset-loop" data-preset="loop" aria-pressed="true">
+        <span class="name">The loop</span>
+        <span class="nums" id="preset-loop-nums">51 min · 46 units · 29 min rework</span>
+      </button>
+      <button type="button" id="preset-low" data-preset="low" aria-pressed="false">
+        <span class="name">Low everything</span>
+        <span class="nums" id="preset-low-nums">15 min · 12 units · 2 h 15 min rework</span>
+      </button>
+      <button type="button" id="preset-max" data-preset="max" aria-pressed="false">
+        <span class="name">Max everything</span>
+        <span class="nums" id="preset-max-nums">4 h 33 min · 355 units · 11 min rework</span>
+      </button>
+    </div>
+    <p class="hint">Low everything is fast, and the sanitizer ships with holes. Max everything is slow and expensive, and it barely moves the button. The loop keeps the ordinary tasks on low and spends high effort where a miss is hard to see.</p>
+    <p class="kicker" id="mix-name">The loop</p>
+    <div class="metrics" aria-label="Totals for this mix">
+      <div class="metric time">
+        <span>Illustrative time</span>
+        <strong id="total-time">51 min</strong>
+        <em>Effort on this mix</em>
+      </div>
+      <div class="metric cost">
+        <span>Relative token cost</span>
+        <strong id="total-cost">46 units</strong>
+        <em>Low on the button is 1 unit</em>
+      </div>
+      <div class="metric rework">
+        <span>Expected rework</span>
+        <strong id="total-rework">29 min</strong>
+        <em>If you later fix what this pass missed</em>
+      </div>
+    </div>
+    <p id="verdict"></p>
+    <div class="flags" id="flags"></div>
+    <ul class="split" id="breakdown"></ul>
+    <p class="hint">Illustrative minutes, relative token units, and expected rework. Not benchmark data.</p>
+  </section>
+
+  <section id="tasks-section" aria-labelledby="tasks-title">
+    <h2 id="tasks-title">Six dials</h2>
+    <p>The curve under each task is first-pass fit, or hidden cases caught. Flat and converging curves are the trivial change and the fully specified field. The steep curves are the claim notes and the carrier review. The sketch is the one that grows assumptions.</p>
+    <div id="tasks"></div>
+  </section>
+
+  <section id="suite" aria-labelledby="suite-title">
+    <h2 id="suite-title">Hidden edge cases, claim notes</h2>
+    <p>Eight fictional ways to smuggle a script into a claim note. They are shown as text. This page does not parse them as HTML and does not run them. A low pass in this sketch catches the one handwritten case. High catches seven. xhigh catches all eight. The write-up's score on its own sanitizer task was 1/5 at low and 5/5 at xhigh. These eight strings are not those tests.</p>
+    <p id="suite-fixed">Low catches 1 of 8. High catches 7 of 8. xhigh catches 8 of 8.</p>
+    <p id="suite-now"></p>
+    <div class="suite-list" id="suite-list"></div>
+    <p class="hint">Inert text only. Changing the sanitizer dial rescores the list. It does not execute anything.</p>
+  </section>
+
+  <section id="takeaway" aria-labelledby="takeaway-title">
+    <h2 id="takeaway-title">What to take away</h2>
+    <p>The loop from the write-up, applied to this backlog:</p>
+    <ol class="loop">
+      <li><strong>Spec the task.</strong> Say what done looks like. The button and the prior-carrier field already have that. The sketch does not, until you ask.</li>
+      <li><strong>Have the model interview you for missing details.</strong> The toggle on the sketch is that step, scripted. Nora's answers pin the list. After that, the effort levels converge.</li>
+      <li><strong>Implement on low effort.</strong> You want a starting point while you are still in the loop. The button, the sketch, the field, and the commission export are that kind of work.</li>
+      <li><strong>Review, and iterate on low.</strong> The commission export's zero line is the sort of miss a second cheap pass picks up. You do not need max for that.</li>
+      <li><strong>Verify and test on high effort.</strong> Use it where a miss is a hole: the claim-note sanitizer, and the carrier bind review. High is the verify step. xhigh closes the last case in this sketch, and it spends the extra minutes to do it.</li>
+    </ol>
+    <h3>The write-up's rule of thumb</h3>
+    <ul class="thumb">
+      <li><strong>Low.</strong> Quick responses, and you stay in the loop. A label, a sketch, an easy change.</li>
+      <li><strong>Medium.</strong> Regular feature work, such as the commission export once you want the zero line in the first pass.</li>
+      <li><strong>High.</strong> Verification, edge cases, a bug in code you already have.</li>
+      <li><strong>xhigh.</strong> The setting where the write-up's sanitizer went to 5/5. In this sketch it finishes the suite. It does not help the button.</li>
+      <li><strong>Max.</strong> Hand the whole hard problem over, including the checking. On a one-line label, it mostly spends the afternoon.</li>
+    </ul>
+    <p class="hint">Illustrative figures, not benchmark data. Bellwether Insurance Agency is fictional.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative simulation. Bellwether Insurance Agency, Larkspur Mutual, Nora, and Eli are fictional. Made-up minutes, token units, and catch counts. Not a benchmark and not a price.</p>
+    <p><a href="https://x.com/trq212/status/2103576349499855160">Source post</a> · <a href="https://claude.dev/blog/spending-your-effort/">Companion write-up</a></p>
+  </footer>
+</main>
+<p id="live" class="sr" aria-live="polite"></p>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
