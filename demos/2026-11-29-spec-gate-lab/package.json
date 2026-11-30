@@ -1,0 +1,8 @@
+{
+  "name": "spec-gate-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test check.js"
+  }
+}
