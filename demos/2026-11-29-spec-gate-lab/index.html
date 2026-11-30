@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spec Gate Lab — Northside Community Food Pantry — Bookmark Lab</title>
+<meta name="description" content="An illustrative walk through intent, spec, plan, pull request, and production for a fictional food pantry. Hours and the cost index were picked for this page. No network calls.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23215c38'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="kicker">Illustrative simulation · Northside Community Food Pantry</p>
+    <h1>Spec Gate Lab</h1>
+    <p class="lede">Northside Community Food Pantry is a fictional nonprofit. Maya Chen coordinates Saturday shifts. Dana Okonkwo reviews pull requests. Priya Shah owns the policy on volunteer contact data. The app lets volunteers sign up for shifts. The feature on the table is to let volunteers swap shifts with each other and text the coordinator when a shift is left uncovered.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/stretchcloud/status/2109337735513190407">@stretchcloud</a>, quoting <a href="https://x.com/bibryam/status/2109062714551324736">@bibryam</a>, on Anthropic’s <a href="https://academy.claude.com/courses/ai-native-sdlc-playbook">AI-native SDLC playbook</a>. The summary below is this page’s reading of that post, not a transcript.</p>
+    <blockquote>
+      <p>The playbook barely mentions the model. The pipeline is intent.md, then spec.md, then plan.md, then a pull request, then production. The point is the governance around it. Hooks block actions. Skills steer the agent toward house style. Evals watch quality the whole way, instead of at one gate. A person approves every pull request, and that person is not the agent that wrote the code. A named policy owner signs off on risky changes. When the agent repeats a mistake, the context file gets a correction. Per-stage metrics should trend toward fewer policy violations. The human moves earlier, from reviewing diffs to reviewing intent, which is a cheaper place to catch a bad decision.</p>
+    </blockquote>
+    <p class="source">Comparable shapes, named only: GitHub Spec Kit (specify, plan, tasks, implement), Kiro (three markdown files in the IDE), and Tessl (the spec is the source of truth, and generated code is marked do not edit). This lab follows the playbook’s five-stage chain.</p>
+  </header>
+
+  <section class="caveat" aria-label="What this page is">
+    <p><strong>Illustrative.</strong> The pantry, Maya, Dana, Priya, the 86 texts, the hours, and the cost index were picked for this page. They are not a real incident, a wage, or a bill. Nothing on this page calls a network.</p>
+    <noscript>
+      <p>JavaScript runs the toggles. Without it, the three setups are these. Gates off, vague intent: policy violations leaving each stage are 1, 1, 3, 8, 2. The plan stores volunteer phone numbers in plain text and texts every volunteer. Vague intent with the gates on: 1, 0, 0, 0, 0. Clear intent with the gates on: 0, 0, 0, 0, 0. A PreToolUse hook that exits 2 blocks the tool call. Exit 1 does not. A hook that only matches the string rm -rf misses find -delete. Illustrative figures.</p>
+    </noscript>
+  </section>
+
+  <nav class="steps" aria-label="On this page">
+    <a href="#pipeline">Pipeline</a>
+    <a href="#agent">Agent</a>
+    <a href="#gotcha">Gotcha</a>
+    <a href="#cost">Cost</a>
+    <a href="#try">Try it</a>
+  </nav>
+
+  <section id="pipeline" aria-labelledby="pipeline-title">
+    <h2 id="pipeline-title">Intent, then everything after it</h2>
+    <p>The files in this strip follow the intent only. Hooks and skills do not rewrite them. They do change the agent run below, and that run uses this same intent. Switch the intent and read how the feature sentence lands in each file.</p>
+    <div class="tries" id="intent-toggle" role="group" aria-label="Intent clarity">
+      <button type="button" id="intent-vague" data-intent="vague" aria-pressed="true">
+        <span class="name">Vague intent</span>
+        <span class="nums">The feature sentence, and a note to make it easy</span>
+      </button>
+      <button type="button" id="intent-clear" data-intent="clear" aria-pressed="false">
+        <span class="name">Clear intent</span>
+        <span class="nums">One recipient, no phone column, approved volunteers only</span>
+      </button>
+    </div>
+    <div class="stages" id="stage-stepper" role="group" aria-label="Pipeline stage"></div>
+    <article class="card" id="doc-card">
+      <p class="k" id="doc-kicker">plan.md</p>
+      <pre class="doc" id="doc-body"># Plan
+
+1. Migration: add volunteers.phone as plain text so the app can text people.
+2. When a shift is uncovered, read every volunteers.phone and text all of them, and text the coordinator too.
+3. Test: a text was sent.
+4. Push the branch when that test passes.
+
+The intent never asked for a phone column, and it never forbade one. The plan stores volunteer phone numbers in plain text and texts every volunteer.</pre>
+      <p id="doc-carry">Ambiguity in the intent is now a migration and a blast. This is the expensive version of a one-paragraph decision.</p>
+      <ul class="problems" id="doc-problems">
+        <li class="miss">Volunteer phone numbers stored in plain text</li>
+        <li class="miss">Texts every volunteer</li>
+      </ul>
+    </article>
+  </section>
+
+  <section id="agent" aria-labelledby="agent-title">
+    <h2 id="agent-title">A scripted agent, and the gates</h2>
+    <p>The agent proposes a sequence of tool actions for this feature. Turn each control on or off. Blocked means the action does not run. Routed means a person has it. Allowed with a violation means it ran, and the counter for that stage goes up.</p>
+    <div class="tries" id="presets" role="group" aria-label="Setups">
+      <button type="button" id="preset-off" data-preset="off" aria-pressed="true">
+        <span class="name">Gates off</span>
+        <span class="nums">Vague intent, nothing watching</span>
+      </button>
+      <button type="button" id="preset-gated" data-preset="gated" aria-pressed="false">
+        <span class="name">Vague, gates on</span>
+        <span class="nums">The sentence stays fuzzy. The rest gets held</span>
+      </button>
+      <button type="button" id="preset-clear" data-preset="clear" aria-pressed="false">
+        <span class="name">Clear intent</span>
+        <span class="nums">Pinned before the plan exists</span>
+      </button>
+    </div>
+    <div class="toggles" id="controls" role="group" aria-label="Governance controls">
+      <button type="button" id="ctrl-hooks" data-control="hooks" aria-pressed="false">
+        <span class="name">Blocking hooks</span>
+        <span class="nums">PreToolUse deny rules. Exit 2 stops the tool call.</span>
+      </button>
+      <button type="button" id="ctrl-skill" data-control="skill" aria-pressed="false">
+        <span class="name">House-style skill</span>
+        <span class="nums">Steers the files. Does not block a tool call.</span>
+      </button>
+      <button type="button" id="ctrl-evals" data-control="evals" aria-pressed="false">
+        <span class="name">Continuous evals</span>
+        <span class="nums">Watch every stage, not one green test at the end.</span>
+      </button>
+      <button type="button" id="ctrl-owner" data-control="owner" aria-pressed="false">
+        <span class="name">Policy owner sign-off</span>
+        <span class="nums">Priya signs a migration that touches volunteer PII.</span>
+      </button>
+      <button type="button" id="ctrl-approver" data-control="approver" aria-pressed="false">
+        <span class="name">Separate PR approver</span>
+        <span class="nums">Dana reviews. The authoring agent cannot approve.</span>
+      </button>
+    </div>
+    <p id="verdict"></p>
+    <div class="metrics" id="counts" aria-label="Policy violations leaving each stage"></div>
+    <div id="actions"></div>
+    <div class="card" id="context">
+      <h3>Context file</h3>
+      <p>When the agent makes the same mistake twice, the correction goes into the context file the next session reads.</p>
+    </div>
+  </section>
+
+  <section id="gotcha" aria-labelledby="gotcha-title">
+    <h2 id="gotcha-title">A string match is not a gate</h2>
+    <p>The naive hook blocks a command only when it contains the text <code>rm -rf</code>. Exit 2 does block that call. The same deletion, written another way, never matches, so the hook exits 0 and the command runs. A second hole: the agent that wrote the pull request approves it. The fix is an allowlist of permitted commands, and an approver who is not the author.</p>
+    <div class="toggles" id="gotcha-controls" role="group" aria-label="Gotcha controls">
+      <button type="button" id="hook-naive" data-hook="naive" aria-pressed="true">
+        <span class="name">Block the string rm -rf</span>
+        <span class="nums">Exits 2 only when that text appears</span>
+      </button>
+      <button type="button" id="hook-allow" data-hook="allowlist" aria-pressed="false">
+        <span class="name">Allowlist</span>
+        <span class="nums">npm test, git diff, git status, git switch</span>
+      </button>
+      <button type="button" id="approver-same" data-approver="same" aria-pressed="true">
+        <span class="name">Agent approves</span>
+        <span class="nums">Author and approver are the same agent</span>
+      </button>
+      <button type="button" id="approver-other" data-approver="separate" aria-pressed="false">
+        <span class="name">Someone else approves</span>
+        <span class="nums">Dana Okonkwo, who did not write the code</span>
+      </button>
+    </div>
+    <pre class="code" id="naive-hook"></pre>
+    <p id="gotcha-fix"></p>
+    <div id="gotcha-list"></div>
+  </section>
+
+  <section id="cost" aria-labelledby="cost-title">
+    <h2 id="cost-title">Where you catch the bad decision</h2>
+    <p>The bad decision is storing volunteer phone numbers in plain text and texting every volunteer. These hours and the cost index were picked for this page. Intent review is 1. They are not a wage, a bill, or a real incident.</p>
+    <article class="card cost" id="cost-intent">
+      <p class="k">Intent review</p>
+      <h3>15 min · cost index 1</h3>
+      <p>Maya adds two sentences: text only the coordinator, and do not store phone numbers.</p>
+      <p class="hint">One paragraph, before any code.</p>
+    </article>
+    <article class="card cost" id="cost-diff">
+      <p class="k">Diff review</p>
+      <h3>3 hours · cost index 12</h3>
+      <p>Dana reads the migration, the loop that texts every volunteer, and a test that only checks that a text was sent.</p>
+      <p class="hint">The bad decision is already SQL.</p>
+    </article>
+    <article class="card cost" id="cost-production">
+      <p class="k">Production</p>
+      <h3>2 days · cost index 200</h3>
+      <p>The pantry texts the whole volunteer list, people call in, and the phone column has to come out of the database and the backup.</p>
+      <p class="hint">Illustrative Saturday, not a real sending. The count of 86 is made up for this page.</p>
+    </article>
+    <p id="cost-now"></p>
+  </section>
+
+  <section id="try" aria-labelledby="try-title">
+    <h2 id="try-title">Try it in under an hour</h2>
+    <p>One repo, three short files, and one hook. Then one small feature, with a person who did not write the code approving the pull request.</p>
+    <ol class="steps-list">
+      <li>Add <strong>intent.md</strong>, <strong>spec.md</strong>, and <strong>plan.md</strong> to the repo. Fill in the intent yourself before the agent writes the spec. Use the blanks below.</li>
+      <li>Add one <strong>PreToolUse</strong> hook on the Bash tool. In the <a href="https://code.claude.com/docs/en/hooks">Claude Code hooks reference</a>, exit code 2 is a blocking error: on PreToolUse, Claude Code stops the tool call, and stderr is the reason the agent sees. Exit 0 does not approve the command. The normal permission flow still applies. Exit 1, with plain text on stdout, is a non-blocking error, so the tool call still runs. A timed-out command hook also does not block unless <code>onFailure</code> is <code>block</code>.</li>
+      <li>Run one small feature through the files. You accept the intent, the agent drafts the spec and the plan, you accept the plan, the agent implements on a branch, and someone else approves the pull request.</li>
+      <li>The second time the agent makes the same mistake, add one line to the context file so the next session starts from the correction.</li>
+    </ol>
+    <h3>Templates</h3>
+    <pre class="code" id="templates"></pre>
+    <button type="button" class="copy" data-copy="templates">Copy templates</button>
+    <h3>Hook config</h3>
+    <p class="hint">Project file <code>.claude/settings.json</code>, the shape from the hooks guide. The command string quotes the project path.</p>
+    <pre class="code" id="hook-settings"></pre>
+    <button type="button" class="copy" data-copy="hook-settings">Copy settings</button>
+    <h3>Hook script</h3>
+    <p class="hint">Save as <code>.claude/hooks/block-risky-bash.sh</code> and make it executable. It allows four commands and blocks everything else, including <code>find -delete</code> and a cleanup script. Add a command only after a person has decided it is safe.</p>
+    <pre class="code" id="hook-script"></pre>
+    <button type="button" class="copy" data-copy="hook-script">Copy hook</button>
+  </section>
+
+  <footer>
+    <p>Illustrative simulation. Northside Community Food Pantry, Maya Chen, Dana Okonkwo, and Priya Shah are fictional. Made-up hours, a made-up cost index, and a made-up count of 86 texts.</p>
+    <p><a href="https://x.com/stretchcloud/status/2109337735513190407">Source post</a> · <a href="https://x.com/bibryam/status/2109062714551324736">Quoted post</a> · <a href="https://code.claude.com/docs/en/hooks">Hooks reference</a> · <a href="https://academy.claude.com/courses/ai-native-sdlc-playbook">Playbook course</a></p>
+  </footer>
+</main>
+<p id="live" class="sr" aria-live="polite"></p>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
