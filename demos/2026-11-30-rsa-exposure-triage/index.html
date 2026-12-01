@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RSA Exposure Triage — Keystone Family Law — Bookmark Lab</title>
+<meta name="description" content="An illustrative triage board for a fictional 9-person family-law firm. Three scenarios rescore the same crypto inventory. No network calls.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%231e3a5f'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="kicker">Illustrative drill · Keystone Family Law</p>
+    <h1>RSA Exposure Triage</h1>
+    <p class="lede">Keystone Family Law is a fictional 9-person family-law firm with client files, a client portal, email, and a few servers and SaaS tools. Four attorneys and two admins have SSH logins. The other three do not. The inventory below is made up for this page.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/franzbruckhoff/status/2126472666718613584">@franzbruckhoff</a> on a rumored classical break of 2048-bit RSA, and ten ways to prepare. The summary below is this page’s reading of that post, not a transcript.</p>
+    <blockquote>
+      <p>Replace RSA SSH keys with Ed25519. Prefer TLS 1.3 with ECDSA certificates. Do not send sensitive material in RSA-encrypted email. Use a hybrid of X25519 and ML-KEM. Do not trust RSA signatures. Rotate secrets that were sent over an RSA key exchange with no forward secrecy, because that traffic is retroactively exposed. Disable RSA SSH host keys. Treat RSA-signed updates and RS256 JWTs as untrusted. Scan certificate chains for RSA intermediates and CA keys. AES-encrypted disks and password vaults are fine.</p>
+    </blockquote>
+    <p>Two of those fixes, Ed25519 and ECDSA, do nothing against Shor’s algorithm. The board is here to show which row actually moves.</p>
+  </header>
+
+  <section class="caveat" aria-label="What this page is">
+    <p><strong>Unverified rumor.</strong> Nothing public shows that 2048-bit RSA has been factored. This page does not treat the claim as true. It is a hygiene drill: which keys you would rotate if RSA failed, and which of those fixes would still fail if a quantum computer did. Scores are a teaching rubric for one fictional firm, not a penetration test and not a measurement.</p>
+    <p>ML-KEM (FIPS 203) is a lattice key-encapsulation mechanism. Shor’s algorithm does not apply to it. That is a different problem from factoring, not a proof that no future attack ever will. A longer RSA modulus is not offered here as a fix. A new factoring method may or may not stop at 2048 bits, and Shor does not care about the size.</p>
+    <noscript>
+      <p>JavaScript runs the scenario switch and the algorithm toggles. Without it, the preloaded inventory under the RSA rumor is 3 urgent, 6 rotate, and 6 safe: 9 of 15 assets need action. Urgent: the portal still allows TLS 1.2 static RSA key exchange, RSA S/MIME to opposing counsel, and backups whose AES key is wrapped with RSA. Safe under that rumor and not under Shor: the Ed25519 admin SSH keys, X25519 SSH key exchange, WireGuard, and TLS 1.3 with only X25519. Laptop disks and the password vault are AES with no RSA wrap, so they stay safe in all three scenarios. The hybrid group X25519MLKEM768 and OpenSSH’s mlkem768x25519-sha256 stay safe in all three. These figures are the page’s rubric, not a measurement.</p>
+    </noscript>
+  </section>
+
+  <nav class="steps" aria-label="On this page">
+    <a href="#board-section">Board</a>
+    <a href="#contrast">Contrast</a>
+    <a href="#week">This week</a>
+    <a href="#try">Try it</a>
+  </nav>
+
+  <section id="switch" aria-labelledby="switch-title">
+    <h2 id="switch-title">Pick the threat, then read the same inventory</h2>
+    <div class="tries" id="scenarios" role="group" aria-label="Threat scenario">
+      <button type="button" data-scenario="rsa" aria-pressed="true">
+        <span class="name">Rumor: classical 2048-bit RSA break</span>
+        <span class="nums">Factoring works. Elliptic curves and AES do not.</span>
+      </button>
+      <button type="button" data-scenario="quantum" aria-pressed="false">
+        <span class="name">Quantum computer (Shor) arrives</span>
+        <span class="nums">Shor breaks RSA and elliptic curves. Not AES, and not ML-KEM.</span>
+      </button>
+      <button type="button" data-scenario="hndl" aria-pressed="false">
+        <span class="name">Harvest now, decrypt later</span>
+        <span class="nums">Traffic was recorded years ago. Someone will read it when they can.</span>
+      </button>
+    </div>
+    <div class="metrics" aria-label="How many assets need action">
+      <article class="metric wide">
+        <span>This scenario</span>
+        <strong id="counter">9 of 15 assets need action</strong>
+      </article>
+      <article class="metric urgent">
+        <span>Urgent</span>
+        <strong id="count-urgent">3</strong>
+        <em>Secrets can be read</em>
+      </article>
+      <article class="metric rotate">
+        <span>Rotate</span>
+        <strong id="count-rotate">6</strong>
+        <em>Forgery going forward</em>
+      </article>
+      <article class="metric safe">
+        <span>Safe</span>
+        <strong id="count-safe">6</strong>
+        <em>Holds in this scenario</em>
+      </article>
+    </div>
+    <p class="note" id="scenario-note">RSA signatures get rotated. RSA encryption without forward secrecy is urgent. Ed25519, ECDSA, and X25519 hold.</p>
+    <p class="hint">Urgent means client secrets can be read, including ones already sent or stored. Rotate means stop trusting the key for new logins, tokens, or updates. The history was not encrypted by that signature. Safe means this scenario does not break this choice. A row tagged “Clears the rumor only” goes red under Shor.</p>
+  </section>
+
+  <section id="board-section" aria-labelledby="board-title">
+    <h2 id="board-title">Inventory</h2>
+    <p>Fifteen fictional assets. Change an algorithm and the row, the counter, and the week’s list update together. The badge compares the choice across all three scenarios, not only the one selected above.</p>
+    <div class="filters" id="filters" role="group" aria-label="Filter the inventory">
+      <button type="button" data-filter="all" aria-pressed="true">All assets</button>
+      <button type="button" data-filter="action" aria-pressed="false">Needs action</button>
+    </div>
+    <div id="board"></div>
+    <p id="board-empty" hidden>Nothing in this filter. Switch back to all assets to see the rows that held.</p>
+    <button type="button" class="reset" id="reset">Reset algorithms</button>
+  </section>
+
+  <section id="contrast" aria-labelledby="contrast-title">
+    <h2 id="contrast-title">Four contrasts the rumor list flattens</h2>
+    <p>Each block scores the same choices under all three scenarios. The outlined pill is the scenario selected above. “Current setting” follows the toggles on the board.</p>
+    <div id="lessons"></div>
+  </section>
+
+  <section id="week" aria-labelledby="week-title">
+    <h2 id="week-title">This week</h2>
+    <p>Five fixes for the scenario you picked, urgent confidentiality first, then forgery. Effort is one person’s time on this fictional firm: S is about an hour, M is about a day, L needs a vendor or a product you may not have. The hours are illustrative.</p>
+    <div id="actions"></div>
+    <p id="more" class="hint"></p>
+  </section>
+
+  <section id="try" aria-labelledby="try-title">
+    <h2 id="try-title">How to try this on your own setup in under an hour</h2>
+    <p>Read-only checks on machines and hostnames you administer. None of these log anyone in, change a config, or scan a network. Point <code>openssl s_client</code> only at a host you run. A handshake prints certificates. It does not submit a password.</p>
+    <ol class="steps-list">
+      <li>
+        <strong>Your SSH user keys, about 10 minutes.</strong> On your own laptop:
+        <pre>ssh-keygen -lf ~/.ssh/id_rsa.pub
+ssh-keygen -lf ~/.ssh/id_ed25519.pub</pre>
+        The first field is the bit length. The type is at the end, <code>(RSA)</code> or <code>(ED25519)</code>. A missing file means you do not have that key. Replace any RSA key you still use to log in, and delete the old line from <code>authorized_keys</code> on servers you administer. Ed25519 answers an RSA rumor. It does not answer Shor.
+      </li>
+      <li>
+        <strong>What your SSH client can negotiate, about 5 minutes.</strong> This stays on the machine. It does not connect.
+        <pre>ssh -Q kex
+ssh -Q hostkeyalgorithms</pre>
+        Look for <code>mlkem768x25519-sha256</code> in the key-exchange list. OpenSSH 10 offers it, and that release prefers it when the other side does too. Older builds may show <code>sntrup761x25519-sha512@openssh.com</code>, another hybrid Shor does not break. In the host-key list, <code>rsa-sha2-256</code> is still RSA. Disabling the old <code>ssh-rsa</code> name only drops SHA-1.
+      </li>
+      <li>
+        <strong>Host keys on a server you administer, about 10 minutes.</strong>
+        <pre>ssh-keygen -lf /etc/ssh/ssh_host_rsa_key.pub
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+sshd -T | grep -E '^(hostkeyalgorithms|kexalgorithms|pubkeyacceptedalgorithms) '</pre>
+        <code>sshd -T</code> prints the effective config. It does not restart sshd and it does not open a session. If <code>kexalgorithms</code> starts with <code>mlkem768x25519-sha256</code>, new sessions with a matching client get the hybrid.
+      </li>
+      <li>
+        <strong>The TLS chain on a hostname you administer, about 15 minutes.</strong> Replace the name with your portal.
+        <pre>openssl s_client -connect your-portal.example:443 -servername your-portal.example -showcerts &lt;/dev/null</pre>
+        For each certificate, read Public Key Algorithm and Signature Algorithm. <code>rsaEncryption</code> is RSA. <code>id-ecPublicKey</code> is elliptic curve. An RSA intermediate can sit under an ECDSA leaf. One leaf is not the chain.
+        To see whether the server will accept the hybrid group, on a machine with a recent OpenSSL:
+        <pre>openssl s_client -connect your-portal.example:443 -servername your-portal.example -groups X25519MLKEM768 &lt;/dev/null</pre>
+        If the handshake finishes, the server accepted that group. If it fails, the server does not offer it, and a browser will fall back to X25519. TLS 1.3 with only X25519 is safe against an RSA break and not against Shor.
+      </li>
+      <li>
+        <strong>A JWT you issued, about 10 minutes.</strong> Take a token from your own dev environment. The header is the segment before the first dot. This sample header is not a secret. It decodes to <code>{"alg":"RS256"}</code>.
+        <pre>printf '%s' 'eyJhbGciOiJSUzI1NiJ9' | tr '_-' '/+' | openssl base64 -d -A; echo</pre>
+        Replace the sample with your header. <code>RS256</code> is an RSA signature. <code>ES256</code> is ECDSA. <code>EdDSA</code> is Ed25519. The payload was not encrypted. Do not paste a real client token into a website.
+      </li>
+      <li>
+        <strong>Disks, the vault, and the backup wrap, about 10 minutes.</strong> On a Mac you own, FileVault is in System Settings. On your own Windows PC, <code>manage-bde -status C:</code> shows BitLocker. Neither command sends the key anywhere. Write down one question: is a recovery key or a backup data key also encrypted to an RSA certificate, in a mailbox, or beside the offsite ciphertext? If yes, the AES layer inherits that wrap. A passphrase on paper in a safe does not.
+      </li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Illustrative drill. Keystone Family Law, the portal, the keys, and the effort guesses are fictional. The RSA-break claim is an unverified rumor. Nothing on this page calls a network.</p>
+    <p><a href="https://x.com/franzbruckhoff/status/2126472666718613584">Source post</a></p>
+  </footer>
+</main>
+<p id="live" class="sr" aria-live="polite"></p>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
