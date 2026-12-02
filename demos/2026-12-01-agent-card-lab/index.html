@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Card Lab, Ridgeline Auto Repair</title>
+<meta name="description" content="Sort six agent ideas for a fictional 6-bay auto shop, then write an agent card for the ones customers would use. No network calls.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%237a341f'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Ridgeline Auto Repair, a fictional 6-bay shop</p>
+    <h1>Agent Card Lab</h1>
+    <p class="lede">Lena owns the shop. Chris writes the repair orders. Customers text for a status, ask the site what a brake job costs, and book a bay. Six agent ideas are on the bench. Three are for Lena and Chris. Three would ship to a customer.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/PawelHuryn/status/2127499453439312088">Pawel Huryn</a>. The note below is this page's reading of that post, not a transcript. The post replies to <a href="https://x.com/martin_casado/status/2126750247309426780">Martin Casado</a> on how much machinery sits around a model.</p>
+    <blockquote>
+      <p>Most people writing about agents mix up two kinds. A workspace agent is one you use ad hoc for your own work. You do not need evals for it, and you do not need to design an agent loop. An embedded agent ships inside your product. For that, use the embedded-agents skill: write an agent card, review it, and say Go.</p>
+    </blockquote>
+  </header>
+
+  <noscript>
+    <p>JavaScript runs the sorter and the card editor. Without it, the calls are fixed. Workspace: the weekly parts order, the tech-notes summary, and the review replies the owner approves. Embedded: the brake quote chat, the car status text, and the bay booking. The customer-facing ones need an agent card, a review, eval cases, and a Go before anyone builds them.</p>
+  </noscript>
+
+  <section id="sort" aria-labelledby="sort-title">
+    <h2 id="sort-title">Which kind is it?</h2>
+    <p>Tap workspace or embedded. The line under the buttons says who uses it, who is hurt if it is wrong, and whether it runs with nobody checking.</p>
+    <p class="count" id="score">0 of 6 match.</p>
+    <div id="ideas"></div>
+  </section>
+
+  <section id="card" aria-labelledby="card-title">
+    <h2 id="card-title">Agent card</h2>
+    <p>The three that ship to customers need a card. A workspace agent does not. The fields are the agent card from <a href="https://github.com/phuryn/product-engineering/tree/main/app-stack/skills/embedded-agents">Pawel Huryn's embedded-agents skill</a>: job, who talks to it and where, what it sees, the tool table, Never, Limits, and the three columns for code, instructions, and the agent's own choice. This page does not add sections the skill does not use.</p>
+    <p class="hint">Kinds are reads, shows, writes, proposes, asks, and wrapper. A write is for something a person can undo. A text, a price, or a booking is proposes: it waits for a click. The confirm card shows what code stored, not the model's sentence. A typed yes does nothing. asks calls another agent and is named ask_&lt;agent&gt;.</p>
+    <div class="picker" id="picker" role="group" aria-label="Embedded agents"></div>
+    <div class="presets" role="group" aria-label="Card drafts">
+      <button type="button" id="preset-first" aria-pressed="true">First draft</button>
+      <button type="button" id="preset-reviewed" aria-pressed="false">Reviewed draft</button>
+    </div>
+    <p class="hint">The first draft is pre-filled and has gaps. Edit any field, or load the reviewed draft. The checklist updates as you type.</p>
+    <form id="editor"></form>
+    <h3>Review</h3>
+    <ul class="flags" id="flags"></ul>
+    <h3>Eval cases</h3>
+    <p class="hint">These are example tests for the card you are editing. They sit beside the card. The skill wants a test that fails when a code rule is removed.</p>
+    <div id="cases"></div>
+    <button type="button" class="go" id="go" disabled>Say Go</button>
+    <p id="go-note" class="hint"></p>
+    <h3>Markdown card</h3>
+    <textarea id="markdown" readonly aria-label="Agent card markdown"></textarea>
+    <button type="button" class="copy" id="copy-card">Copy markdown card</button>
+    <h3>Eval cases, plain text</h3>
+    <textarea id="eval-copy" readonly aria-label="Eval cases"></textarea>
+    <button type="button" class="copy" id="copy-evals">Copy eval cases</button>
+  </section>
+
+  <section class="means" id="means" aria-labelledby="means-title">
+    <h2 id="means-title">What this means</h2>
+    <p><strong>Workspace agents: just use them.</strong> An agent you open for your own work does not need evals or a custom agent loop.</p>
+    <p><strong>Embedded agents: card, review, evals, then Go.</strong> Agree on the card before anyone builds the agent. Review what someone loses if the model ignores a sentence. Money, a text to a customer, or another person's data goes in code. Then say Go.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Ridgeline Auto Repair, Lena, and Chris are fictional. Limits on the reviewed cards are assumptions picked for this page. Nothing here calls a network.</p>
+    <p><a href="https://x.com/PawelHuryn/status/2127499453439312088">Source post</a> · <a href="https://github.com/phuryn/product-engineering/tree/main/app-stack/skills/embedded-agents">embedded-agents skill</a></p>
+  </footer>
+</main>
+<p id="live" class="sr" aria-live="polite"></p>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
