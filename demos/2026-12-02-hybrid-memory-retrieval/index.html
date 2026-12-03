@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cheap Company Brain Retrieval, Ledgerline Bookkeeping &amp; Tax</title>
+<meta name="description" content="Ledgerline Bookkeeping &amp; Tax, a fictional small accounting practice, retrieves notes with keyword search, a toy vector, and a rerank. No network calls.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231d4a38'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Ledgerline Bookkeeping &amp; Tax, a fictional small accounting practice</p>
+    <h1>Cheap Company Brain Retrieval</h1>
+    <p class="lede">June Hale owns the practice. Sam Okonkwo keeps the books. Priya Shah handles tax. Their notes are the memory. This page searches those notes in three stages, in the browser.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/_philliping/status/2127601302066937994">@_philliping</a>:</p>
+    <blockquote>
+      <p>Simple Postgres full text search and pgvector for embedding gets you a long way. Then layer on a small classifier model like Jev to rerank memories and notes against the question. Cheap, not hard to implement.</p>
+    </blockquote>
+  </header>
+
+  <section aria-labelledby="pipeline-title">
+    <h2 id="pipeline-title">Three stages</h2>
+    <ol class="steps">
+      <li><strong>Keyword.</strong> BM25 over the note text, in the spirit of Postgres full text search and <code>ts_rank</code>. Rare tokens such as an invoice number weigh more than the word bill.</li>
+      <li><strong>Vector.</strong> A hand-built concept map and cosine similarity. It stands in for pgvector embeddings. Synonyms share a concept, including nonemployee and 1099-NEC. Invoice numbers and client ids are absent from the map, so this stage cannot see them.</li>
+      <li><strong>Merge, then rerank.</strong> Reciprocal rank fusion (k = 60) mixes the two lists. A weighted sum then reorders that shortlist. The features are client match, age, note type, an exact id, and a superseded flag. It stands in for a small classifier such as Jev. This page does not call Jev.</li>
+    </ol>
+  </section>
+
+  <noscript>
+    <p>JavaScript runs the search. Without it, the six questions resolve like this. "Which client is behind on their bill?" Keyword returns a note about sending a bill to Plover Design Co. The useful note says Northwind Ceramics has an outstanding balance, and the two texts share no content words. "What was billed on INV-4418?" Keyword returns that invoice. The concept vector returns generic billing rules and misses the number. "Pull the file for client id LL-1042." Keyword returns the Northwind memo. The vector returns cabinet rules about folders. "Who needs a nonemployee form?" Keyword returns a staff compensation form in a desk drawer. The notes that name the form say 1099-NEC. "When is the Harbor Glass sales tax return due?" A 12 Apr 2023 note says the 20th and is superseded. A 3 Feb 2026 note says the 15th. Keyword and the vector both prefer 2023. A rerank that counts age prefers 2026. "What did we promise Maple Street Dental in the engagement letter?" Keyword prefers an office note about turnaround. The useful note is the January 2026 scope memo.</p>
+  </noscript>
+
+  <section aria-labelledby="ask-title">
+    <h2 id="ask-title">Ask the notes</h2>
+    <p>38 fictional notes. Clients, amounts, invoice numbers, and form filings were written for this page.</p>
+    <div class="presets" id="presets" role="group" aria-label="Preset questions"></div>
+    <form id="ask">
+      <label for="question">Question</label>
+      <textarea id="question" name="question" rows="2" enterkeyhint="search" autocomplete="off" autocapitalize="off"></textarea>
+      <button type="submit">Search notes</button>
+    </form>
+    <label class="check" for="maintenance">
+      <input id="maintenance" type="checkbox" checked>
+      <span>Count age and the superseded flag in the rerank</span>
+    </label>
+    <p class="hint" id="point"></p>
+    <p class="formula" id="formula"></p>
+  </section>
+
+  <section aria-labelledby="results-title">
+    <h2 id="results-title">Top 5 from each stage</h2>
+    <div class="compare" id="compare"></div>
+    <aside class="gotcha" id="gotcha">
+      <h3 id="gotcha-title">Retrieval needs maintenance</h3>
+      <p id="gotcha-body">The Harbor Glass sales tax note from 12 Apr 2023 still matches the words, and it is marked superseded. Keyword and the vector both rank it above the 3 Feb 2026 note, which moved the due date to the 15th. Age and the superseded flag are what reverse that. Choose Sales tax due date, then turn the date features off, and the 2023 note leads the hybrid list again.</p>
+    </aside>
+    <div class="boards" id="boards">
+      <section aria-labelledby="keyword-title">
+        <h3 id="keyword-title">Keyword only</h3>
+        <p class="hint">BM25. Higher means a closer term match.</p>
+        <div id="keyword-list"></div>
+      </section>
+      <section aria-labelledby="vector-title">
+        <h3 id="vector-title">Vector only</h3>
+        <p class="hint">Cosine on the toy concept map. 1 is the same direction.</p>
+        <div id="vector-list"></div>
+      </section>
+      <section aria-labelledby="hybrid-title">
+        <h3 id="hybrid-title">Hybrid plus rerank</h3>
+        <p class="hint" id="hybrid-hint">Fusion of the two lists, then the readable score.</p>
+        <div id="hybrid-list"></div>
+      </section>
+    </div>
+    <p id="live" class="sr" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="real-title">
+    <h2 id="real-title">How you'd do this for real</h2>
+    <p>Keep the notes in Postgres. Full text search covers the exact tokens. pgvector covers meaning, with embeddings from a real model, written onto the row when the note is saved. Fuse the two ranked lists in SQL. Then run a small classifier over that shortlist. The post names Jev for that last step. A <code>status</code> column, or a newer note that replaces an older one, has to be maintained. Search will keep returning a stale sentence that still contains the right words.</p>
+    <p>BM25 on this page stands in for <code>ts_rank_cd</code>. The concept map stands in for the <code>embedding</code> column. 384 is a placeholder width: use the width your model emits. <code>$1</code> is the embedding of the question. <code>$2</code> is the question text. <code>&lt;=&gt;</code> is cosine distance, so the smallest distance is rank 1. The rerank stays outside this query.</p>
+    <pre class="sql"><code>ALTER TABLE notes
+  ADD COLUMN body_tsv tsvector
+  GENERATED ALWAYS AS (to_tsvector('english', body)) STORED;
+
+CREATE INDEX notes_body_tsv_idx ON notes USING GIN (body_tsv);
+
+CREATE EXTENSION IF NOT EXISTS vector;
+
+ALTER TABLE notes ADD COLUMN embedding vector(384);
+
+CREATE INDEX notes_embedding_hnsw_idx
+  ON notes USING hnsw (embedding vector_cosine_ops);
+
+-- ivfflat is the other common index:
+-- CREATE INDEX notes_embedding_ivfflat_idx
+--   ON notes USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
+
+WITH keyword AS (
+  SELECT n.id,
+         row_number() OVER (
+           ORDER BY ts_rank_cd(n.body_tsv, plainto_tsquery('english', $2)) DESC
+         ) AS rank
+  FROM notes n
+  WHERE n.body_tsv @@ plainto_tsquery('english', $2)
+  ORDER BY ts_rank_cd(n.body_tsv, plainto_tsquery('english', $2)) DESC
+  LIMIT 40
+),
+semantic AS (
+  SELECT n.id,
+         row_number() OVER (ORDER BY n.embedding &lt;=&gt; $1) AS rank
+  FROM notes n
+  ORDER BY n.embedding &lt;=&gt; $1
+  LIMIT 40
+)
+SELECT n.id,
+       n.body,
+       COALESCE(1.0 / (60 + keyword.rank), 0)
+         + COALESCE(1.0 / (60 + semantic.rank), 0) AS rrf
+FROM notes n
+LEFT JOIN keyword ON keyword.id = n.id
+LEFT JOIN semantic ON semantic.id = n.id
+WHERE keyword.id IS NOT NULL
+   OR semantic.id IS NOT NULL
+ORDER BY rrf DESC
+LIMIT 20;</code></pre>
+    <p class="hint">Add <code>AND n.status = 'current'</code> inside both branches when a superseded note should leave the list entirely. Lists = 100 is a starting point for a large table, which these 38 notes are not. Static text. This page does not connect to Postgres.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Ledgerline Bookkeeping &amp; Tax, the staff, the clients, the invoice numbers, and the amounts are fictional. Nothing here calls a network.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/_philliping/status/2127601302066937994">Source post</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
