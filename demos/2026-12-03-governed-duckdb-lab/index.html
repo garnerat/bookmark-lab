@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Governed metrics + DuckDB post-processing, Fernway Goods</title>
+<meta name="description" content="Fernway Goods, a fictional small online home-goods shop, answers five analyst questions with a semantic layer, raw SQL, or DuckDB on the governed result.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231d4a38'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Fernway Goods, a fictional small online home-goods shop</p>
+    <h1>Governed metrics + DuckDB post-processing</h1>
+    <p class="lede">1,500 made-up orders, from 5 Jan through 29 Nov 2026. An analyst question can be answered three ways. Net revenue means completed orders after the line discount. Cancelled, refunded, and test orders stay out of it.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/datumnite/status/2128498195009290534">@datumnite</a> (Lightdash):</p>
+    <blockquote>
+      <p>Why would AI agents chose raw SQL over your semantic layer? Because it's more flexible. Semantic layer's have lots of context but they also constrain the analysis that is possible (if it's not a simple group by, you're toast). So in Lightdash we now use DuckDB to give agents flexible self-serve analytics on top of governed semantic layer queries. It's essentially pushed the need to use raw warehouse connections to zero.</p>
+    </blockquote>
+  </header>
+
+  <section aria-labelledby="paths-title">
+    <h2 id="paths-title">Three paths</h2>
+    <ol class="steps">
+      <li><strong>Semantic layer only.</strong> A metric request: sum of net revenue, grouped by a column. It cannot express a window, a rank, or a ratio, so it refuses.</li>
+      <li><strong>Raw SQL.</strong> The query runs on the order lines. It answers, and the definition drifts: list price instead of the discount, or a refunded, cancelled, or test order still in the total.</li>
+      <li><strong>Governed query, then DuckDB.</strong> The layer returns net revenue. DuckDB ranks, divides, or rolls that result. The flexible step does not get to redefine the metric.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="tally-title">
+    <h2 id="tally-title">% of answers on governed definitions</h2>
+    <p class="hint">Among the questions you've tried. A refusal is not an answer. Raw SQL answers every one on a different definition of revenue. This is the split in the chart on the post: governed in green, raw warehouse SQL in red.</p>
+    <div id="tally-bars"></div>
+    <p id="tally-live" class="sr" aria-live="polite"></p>
+  </section>
+
+  <noscript>
+    <p>JavaScript runs the queries. Without it, the five questions still resolve on this made-up shop. Revenue by channel last quarter is a group-by, so the semantic layer answers it: site net revenue is $36,902.20. Raw SQL, which keeps cancelled, refunded, and test orders and skips the line discount, says $45,359.00. Week-over-week growth, a top-three rank, a repeat-customer share, and a rolling average are not simple group-bys, so the layer refuses. Raw SQL still returns a number. Site growth for the week of 23 Nov is -65.9% in raw SQL and 1.5% on net revenue, because test orders for cotton duvet covers landed the week before. Cast iron trivet is in the raw Kitchen top three and out of the governed one. Those orders were refunded. The same happens to the brass table lamp in Lighting. Repeat share in May is 80.9% if a cancelled order counts, and 62.1% on completed orders. The rolling 4-week average order value for the week of 23 Nov is $262.36 in raw SQL and $217.23 on net revenue. The governed result plus DuckDB matches the layer on the group-by and answers the other four without a second definition of revenue.</p>
+  </noscript>
+
+  <section aria-labelledby="ask-title">
+    <h2 id="ask-title">Ask the shop</h2>
+    <p>Orders, customers, products, and prices were generated for this page. Nothing here is a real purchase.</p>
+    <div class="presets" id="presets" role="group" aria-label="Analyst questions"></div>
+    <p id="blurb">Pick a question. Each one runs three ways.</p>
+    <p id="engine" aria-live="polite">Loading DuckDB-WASM from jsDelivr. If that fails, the page still shows the answers.</p>
+    <div class="path-tabs" role="tablist" aria-label="Answer path">
+      <button type="button" role="tab" id="tab-semantic" aria-controls="panel-semantic" aria-selected="true">Semantic layer</button>
+      <button type="button" role="tab" id="tab-raw" aria-controls="panel-raw" aria-selected="false" tabindex="-1">Raw SQL</button>
+      <button type="button" role="tab" id="tab-post" aria-controls="panel-post" aria-selected="false" tabindex="-1">Governed + DuckDB</button>
+    </div>
+    <div class="paths" id="paths"></div>
+  </section>
+
+  <section aria-labelledby="why-title">
+    <h2 id="why-title">Why this matters</h2>
+    <p>A semantic layer that only groups and sums will refuse week-over-week growth, a top-three rank, a repeat-customer share, and a rolling average. An agent that still has the warehouse will answer those by writing its own SQL, and the number changes: list price instead of the discount, or a refunded order still in the total. Asking the layer for net revenue, then using DuckDB only to reshape that result, keeps one definition of the metric. On the chart in the post, that is the governed series, and raw warehouse SQL falls toward zero.</p>
+    <p><a href="https://x.com/datumnite/status/2128498195009290534">Source post</a></p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Fernway Goods, the orders, and the customers are fictional. The only network call is DuckDB-WASM from jsDelivr.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/datumnite/status/2128498195009290534">Source post</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./duckdb.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
