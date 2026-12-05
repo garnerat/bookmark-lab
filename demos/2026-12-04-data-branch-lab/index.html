@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data Branch Lab, Maple Row Property Management</title>
+<meta name="description" content="Maple Row Property Management lets an agent clean a rent roll on a branch. Diff the rows, block a bad merge, or revert one commit.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231d4a38'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Maple Row Property Management, a made-up property manager</p>
+    <h1>Data Branch Lab</h1>
+    <p class="lede">Maple Row Property Management is a made-up property manager with about 140 rentals. This sandbox is the Maple Row building: 30 units and 24 November work orders. An agent can clean that data on an isolated branch, you can read the row diff, checks can block the merge, and one revert commit puts main back.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/1eo/status/2128840246716493928">@1eo</a>: a list of open-source data tools you can run in a sandbox and tinker with your agents this weekend. This page is the lakeFS idea from that list. Git-style version control for a data lake, so the agent branches, commits, diffs, and reverts data instead of writing production tables.</p>
+  </header>
+
+  <noscript>
+    <p>JavaScript runs the branch. Without it, the ending is fixed. Main starts at a $30,825 rent roll and 12 open work orders. The agent on branch agent/cleanup normalizes unit ids, drops 2 duplicate work orders, and fills 3 occupied rents from the lease cards, which would make the roll $34,230 with 11 open work orders. The bad fill also writes $1,340 onto 4 vacant units, and the roll becomes $39,590. That fails the vacant-rent check, so the merge stays blocked. Turn the fill off and the checks pass. Merge anyway, then revert, and main is $30,825 again, row for row. The direct path writes $39,590 onto main with no diff and no revert.</p>
+  </noscript>
+
+  <section aria-labelledby="run-title">
+    <h2 id="run-title">Run the cleanup</h2>
+    <p>Create branch agent/cleanup, run the scripted agent, then read the diff. The other path writes the same edits straight to main.</p>
+    <div class="modes" id="modes" role="group" aria-label="Where the agent writes">
+      <button type="button" id="mode-branch" data-action="mode-branch" aria-pressed="true">Keep changes on a branch</button>
+      <button type="button" id="mode-direct" data-action="mode-direct" aria-pressed="false">Agent writes directly to main</button>
+    </div>
+    <p id="mode-note"></p>
+    <p id="banner" aria-live="polite"></p>
+    <div id="metrics"></div>
+    <div id="actions"></div>
+  </section>
+
+  <section aria-labelledby="check-title">
+    <h2 id="check-title">Pre-merge checks</h2>
+    <p>Like lakeFS hooks. A failing check blocks the merge. Merge anyway writes the branch to main, and revert is a new commit that restores the old rows.</p>
+    <div id="checks"></div>
+  </section>
+
+  <section aria-labelledby="diff-title">
+    <h2 id="diff-title">Diff against main</h2>
+    <p>Added, changed, and removed rows. Main is the commit from before the agent, unless you are on the direct path.</p>
+    <div id="diff"></div>
+  </section>
+
+  <section aria-labelledby="log-title">
+    <h2 id="log-title">What the agent did</h2>
+    <div id="log"></div>
+  </section>
+
+  <section aria-labelledby="commit-title">
+    <h2 id="commit-title">Commits</h2>
+    <div id="commits"></div>
+  </section>
+
+  <section aria-labelledby="table-title">
+    <h2 id="table-title">Tables</h2>
+    <p id="table-caption"></p>
+    <div id="tables"></div>
+  </section>
+
+  <section aria-labelledby="real-title">
+    <h2 id="real-title">Try it with the real thing</h2>
+    <p><a href="https://github.com/treeverse/lakeFS">lakeFS</a> is open source and runs locally with Docker. Branch, commit, diff, merge, hooks, and revert apply to the data in object storage.</p>
+    <p><a href="https://x.com/1eo/status/2128840246716493928">Source post</a></p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Maple Row Property Management, the units, and the work orders are fictional. Nothing here calls a network.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/1eo/status/2128840246716493928">Source post</a> · <a href="https://github.com/treeverse/lakeFS">lakeFS</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
