@@ -1,0 +1,11 @@
+{
+  "name": "sql-tool-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test check.js"
+  },
+  "devDependencies": {
+    "sql.js": "1.13.0"
+  }
+}

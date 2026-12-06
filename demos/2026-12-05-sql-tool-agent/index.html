@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL Tool Agent, Larder &amp; Vine</title>
+<meta name="description" content="Larder &amp; Vine, a fictional 60-seat neighborhood restaurant, answers owner questions with three fixed tools or with the schema and one read-only SQL tool.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231d4a38'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Larder &amp; Vine, a fictional 60-seat neighborhood restaurant</p>
+    <h1>SQL Tool Agent</h1>
+    <p class="lede">Larder &amp; Vine is made up. The books are generated in this page from seed 20261205: eight weeks, 11 Oct 2026 through 5 Dec 2026, closed Mondays. An owner question can go to three fixed tools, or to the schema plus one read-only SQL tool. The trace is scripted. The SQL runs in SQLite, in the browser, and the English sentence is filled from those rows. No model is called.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/_heyglassy/status/2128914821802533374">@_heyglassy</a>:</p>
+    <blockquote>
+      <p>Turns out giving agents a database and a SQL tool is unreasonably effective.</p>
+    </blockquote>
+    <p>The post points at Lewis Ellis's talk at the SF Database Meetup. The schema is the prompt. One SQL tool covers the questions nobody wrote a tool for, as long as the agent can read an error and try again.</p>
+    <p id="census" class="hint">Opening the fictional books.</p>
+  </header>
+
+  <noscript>
+    <p>JavaScript runs SQLite. Without it, these are the worked answers on the made-up books: 1,310 orders and 8,955 item rows, from 11 Oct 2026 through 5 Dec 2026, closed Mondays. 652 item rows were comped.</p>
+    <p><strong>Which dish has the worst margin after comps and waste?</strong> Roast chicken has the worst margin after comps and waste: 31.7% ($6,692.00 on $21,140.00 of non-comped sales). 517 portions were comped and 448 were thrown out. Next is Pan-roasted trout at 55.9%. The first join counted roast chicken revenue as $1,014,720.00. Counted once, it is $21,140.00.</p>
+    <p><strong>Are Tuesday delivery orders worth it?</strong> No. Tuesday delivery was -$54.40 after food cost across 64 orders (-$0.85 per order). Other delivery nights were $2,645.70 across 120 orders ($22.05 per order). Guests were not charged $1,680.00 of Tuesday delivery.</p>
+    <p><strong>Which server sells the most dessert per cover?</strong> Priya Shah sells the most dessert per dine-in cover: 0.73 (544 desserts across 747 covers). Next is Maya Chen at 0.33.</p>
+    <p><strong>What did we throw away last month and what did it cost?</strong> In November 2026 the kitchen threw out 327 portions, costing $2,326.00 at food cost. The largest line is Roast chicken (overcooked), 232 portions, $1,948.80.</p>
+    <p><strong>What's the average check by channel?</strong> The highest average check is dine-in at $154.25. dine-in $154.25 across 934 orders. takeout $33.28 across 192 orders. delivery $25.02 across 184 orders.</p>
+    <p><strong>What were sales each day last week?</strong> Sales from 29 Nov through 5 Dec were $19,345.00. The strongest day was Saturday 5 Dec at $6,030.00. Monday 30 Nov is $0.00, a closed day with no orders.</p>
+    <p>Wrong question. Lowest menu margin is Pan-roasted trout at 58.0%. That query reads menu_items only. It never sees a comp or a waste row, and it still returns a ranking.</p>
+    <p>The question that was asked uses comps and waste. Roast chicken is worst, at 31.7% ($6,692.00 on $21,140.00 of non-comped sales). Pan-roasted trout is 55.9% once those costs are in.</p>
+    <p>Wrong window. November waste cost $2,326.00 (327 portions). The trailing 30 days, 6 Nov through 5 Dec, cost $2,271.20 (331 portions). Both queries are valid. The schema comment is what pins last month to November.</p>
+  </noscript>
+
+  <section aria-labelledby="tools-title">
+    <h2 id="tools-title">The three fixed tools</h2>
+    <p>Each one was written for one shape of question. The SQL agent gets the schema and a single read-only query.</p>
+    <div class="catalog" id="catalog"></div>
+  </section>
+
+  <section aria-labelledby="schema-title">
+    <h2 id="schema-title">Schema the SQL agent sees</h2>
+    <p>The comments are the prompt. Comps still cost money. Waste is summed before it is joined. Last month is November 2026.</p>
+    <details>
+      <summary>Show the five tables</summary>
+      <pre class="sql" id="schema"></pre>
+    </details>
+  </section>
+
+  <section aria-labelledby="ask-title">
+    <h2 id="ask-title">Ask the owner</h2>
+    <div id="questions" role="group" aria-label="Owner questions"></div>
+    <p id="detail" class="hint"></p>
+    <div id="compare"><p id="loading">Opening SQLite in this browser.</p></div>
+  </section>
+
+  <section aria-labelledby="guard-title">
+    <h2 id="guard-title">Guardrails on the SQL tool</h2>
+    <ul>
+      <li>One statement, and it has to start with SELECT or WITH.</li>
+      <li>Read-only. INSERT, UPDATE, DELETE, DROP, ATTACH, and PRAGMA are rejected before SQLite sees them.</li>
+      <li>Results are capped at 200 rows.</li>
+      <li>Timeout: 2 seconds on a hosted read replica. SQLite in this page cannot cancel a statement mid-flight, so the timeout is the rule and the row cap is what you can see happen.</li>
+    </ul>
+    <div class="actions" id="guard-actions"></div>
+    <div id="guard-out"></div>
+  </section>
+
+  <section aria-labelledby="try-title">
+    <h2 id="try-title">Try your own query</h2>
+    <p>Same database, same guard. A write is refused. A read comes back with at most 200 rows.</p>
+    <label for="sql-box">SQL</label>
+    <textarea id="sql-box" spellcheck="false" aria-describedby="try-title"></textarea>
+    <button type="button" class="go" id="run-sql" disabled>Run query</button>
+    <div id="try-out"></div>
+  </section>
+
+  <section aria-labelledby="why-title">
+    <h2 id="why-title">Why it works, and when it doesn't</h2>
+    <p>Schema comments carry the definitions. Comps still cost money. Waste has its own grain, and the margin trace joins it too early the first time. Last month is November 2026 because the comment says so.</p>
+    <p>A read-only role on a replica is what blocks a delete. The button below is that role, applied in the tool before the statement runs. A sentence in a prompt is a weaker version of the same idea.</p>
+    <p>The cap is 200 rows and the timeout policy is 2 seconds. On a real agent the rows would come back as CSV, which is under each result here. A cap also hides rows when the query forgets to aggregate. The guardrail section counts comps both ways.</p>
+    <p>The agent can still answer the wrong question with a clean result. The checks below are real queries. One reads the menu card. One answers the question the owner asked. The engine runs both.</p>
+    <div id="check"></div>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Larder &amp; Vine, the menu, the orders, and the waste log are fictional. The only network request is sql.js from jsDelivr. No API key, no model call.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/_heyglassy/status/2128914821802533374">Source post</a></p>
+  </footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/sql-wasm.js"></script>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
