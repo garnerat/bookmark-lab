@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Judge Fleet Cost Lab, Brightwater Family Dental</title>
+<meta name="description" content="Brightwater Family Dental, a fictional 4-chair office, prices a fleet of rubric judges three ways: naive calls, a shared prefix, and a simulated early stop.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231a4f4a'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Brightwater Family Dental, a fictional 4-chair dental office</p>
+    <h1>Judge Fleet Cost Lab</h1>
+    <p class="lede">Brightwater wants to grade about 300 front-desk call and chat transcripts a week against 6 fixed rubrics. The transcripts are generated in this page from seed 20261206. The judges are toy rules over those transcripts, so every verdict is a real pass, fail, or not applicable. The three bills use the token counts of the text this page actually built.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/andrew_li03/status/2129086587464278027">Andrew Li (@andrew_li03)</a>, 5 Dec 2026. The post quotes <a href="https://x.com/sh_reya/status/2129041270865564074">Shreya Shankar (@sh_reya)</a>:</p>
+    <blockquote>
+      <p>The future of data analysis is millions of LLM judges and agents running over billions of trajectories, basically doing feature engineering at scale.</p>
+      <p>When you know the workload ahead of time (a trajectory plus a fixed set of rubrics), you can design the inference engine around it. We've been experimenting with this: shared-prefix attention, which Quail does really well, plus probes on the model's middle layers that decide when a judge call can stop early.</p>
+      <p>Big fans of Quail!</p>
+    </blockquote>
+    <p>Shreya Shankar's quoted post says LLM judges get expensive fast, and that <a href="https://github.com/fsdatalab/quail">Quail</a> ran 2 judges on each of 100k movie reviews for $0.37, 4.7x cheaper than GPT-5 nano, and up to 14x faster than vLLM depending on the query. Those figures are the post's. Nothing on this page calls Quail or any model.</p>
+  </header>
+
+  <section class="caveat" aria-label="What this page is">
+    <p><strong>The confidence probe is simulated.</strong> It is a toy score on the cue pattern, not a read of a model's middle layer. One-sided cues score from 0.88 to 0.99. Mixed cues, where the short verdict and the full-reasoning verdict disagree, score from 0.62 to 0.86. A threshold inside that mixed band stops some calls that flip. Drag it down and agreement falls. Drag it to 0.90 or above and, on this seeded week, the mixed cues stay under the line.</p>
+    <p>Prices in the boxes are <strong>example prices, not a quote from any vendor</strong>. Token counts are ceiling(characters / 4). Brightwater, the staff, the patients, and the transcripts are fictional.</p>
+    <noscript>
+      <p>JavaScript recomputes the bills. At the default settings, 300 transcripts, example prices of $3 input, $0.30 cached input, and $15 output per 1M tokens, threshold 0.80: naive is $4.28 a week ($222.77 a year), shared prefix is $2.27 a week ($118.02 a year), and early stop is $1.24 a week ($64.56 a year). Agreement with full reasoning is 95.2% (87 flipped verdicts of 1,800). Offered earliest slot fails most, with a 38.6% pass rate.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="rubrics-title">
+    <h2 id="rubrics-title">Six rubrics, every transcript</h2>
+    <ol>
+      <li>Confirmed insurance before booking</li>
+      <li>Offered earliest slot</li>
+      <li>Handled a cancellation with a rebook offer</li>
+      <li>No clinical advice given by front desk</li>
+      <li>HIPAA-safe identity check</li>
+      <li>Polite close</li>
+    </ol>
+    <p>A rule looks for fixed phrases and their order. Insurance has to be confirmed before the booking line. A cancellation with no rebook offer fails. Clinical advice from the desk fails even if the desk also says it cannot give advice. An identity check after the visit is already discussed fails. "Thanks for holding" is not a polite close. If the rubric does not apply, the verdict is not applicable, and it stays out of the pass rate.</p>
+  </section>
+
+  <section aria-labelledby="controls-title">
+    <h2 id="controls-title">What to change</h2>
+    <div class="field">
+      <label for="count">Transcripts per week <span id="count-readout">300</span></label>
+      <input id="count" type="range" min="50" max="600" step="10" value="300" aria-valuemin="50" aria-valuemax="600" aria-valuenow="300" aria-valuetext="300 transcripts per week">
+    </div>
+    <p class="hint" id="price-note">Example prices, not a quote from any vendor. Cached input defaults to one tenth of the input example.</p>
+    <div class="prices">
+      <div>
+        <label for="price-input">Input price per 1M tokens</label>
+        <input id="price-input" type="number" min="0" max="100000" step="0.01" value="3" inputmode="decimal">
+      </div>
+      <div>
+        <label for="price-cached">Cached-input price per 1M tokens</label>
+        <input id="price-cached" type="number" min="0" max="100000" step="0.01" value="0.30" inputmode="decimal">
+      </div>
+      <div>
+        <label for="price-output">Output price per 1M tokens</label>
+        <input id="price-output" type="number" min="0" max="100000" step="0.01" value="15" inputmode="decimal">
+      </div>
+    </div>
+    <div class="field">
+      <label for="threshold">Early-stop threshold <span id="threshold-readout">0.80</span></label>
+      <input id="threshold" type="range" min="0" max="1" step="0.01" value="0.80" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.80" aria-valuetext="stop when toy confidence is at least 0.80">
+      <p class="hint">Stop when the toy confidence is at least this. 0 stops every call after the short span. 1 writes the full reason every time.</p>
+    </div>
+    <div class="presets" role="group" aria-label="Threshold presets">
+      <button type="button" id="preset-careful" aria-pressed="false">Careful, 0.90</button>
+      <button type="button" id="preset-default" aria-pressed="true">Default, 0.80</button>
+      <button type="button" id="preset-aggressive" aria-pressed="false">Aggressive, 0.55</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="bills-title">
+    <h2 id="bills-title">Three ways to run the fleet</h2>
+    <p id="summary" aria-live="polite">Computing the week.</p>
+    <div class="trio" id="trio"></div>
+    <div class="modes" id="modes"></div>
+    <p id="length-note" class="hint"></p>
+    <p id="agreement" class="banner"></p>
+    <p id="agreement-note"></p>
+    <details>
+      <summary>Show the arithmetic</summary>
+      <pre class="math" id="arithmetic"></pre>
+    </details>
+  </section>
+
+  <section aria-labelledby="office-title">
+    <h2 id="office-title">For the office manager</h2>
+    <p id="worst">Pass rates use the full-reasoning verdicts.</p>
+    <p class="hint">Pass rate is passes divided by passes plus fails. Not applicable stays out of the rate. The early-stop column uses the threshold above, so a low threshold can make the desk look better than the full reasons say. The table scrolls sideways.</p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Rubric</th>
+            <th scope="col" class="num">Pass</th>
+            <th scope="col" class="num">Fail</th>
+            <th scope="col" class="num">N/A</th>
+            <th scope="col" class="num">Pass rate</th>
+            <th scope="col" class="num">Early-stop pass rate</th>
+          </tr>
+        </thead>
+        <tbody id="rubric-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="sample-title">
+    <h2 id="sample-title">One transcript</h2>
+    <p>Same seeded week. Step through a call, or jump to a verdict the short span flipped.</p>
+    <div class="sample-nav">
+      <button type="button" id="prev">Previous transcript</button>
+      <button type="button" id="next">Next transcript</button>
+      <button type="button" id="flip-btn">Show a flipped verdict</button>
+    </div>
+    <p id="sample-meta" class="meta"></p>
+    <pre class="transcript" id="sample-text"></pre>
+    <div id="sample-judges"></div>
+  </section>
+
+  <section aria-labelledby="prefix-title">
+    <h2 id="prefix-title">What shared-prefix attention means</h2>
+    <p>A transformer stores a key and a value for every token it has already read. That store is the KV cache. The next token attends to those pairs. Six judge calls that start with the same system prompt and the same transcript share that opening stretch. Shared-prefix attention fills the cache once and lets each rubric's new tokens attend to it. The rubric text and the written verdict are the new work.</p>
+    <p>Attention looks backward. Change one token in the transcript and every key after that position is stale. Tokens before the change never looked at it, so they can stay. That is why the transcript has to come before the rubric and stay byte-for-byte the same, including spaces.</p>
+    <p>On this page the shared prefix is billed once, at the cached-input price, and each rubric pays its suffix at the input price plus its output. That is the fleet design: one prefill per transcript. A hosted prompt cache often bills the prefix on every call instead, the first time near the input price and the later reads at the cached-input price. Five cheap reads plus one full read is still far below six full reads. If you set the cached-input price above the input price, reuse can cost more than sending the transcript again. A cached price is usually lower.</p>
+  </section>
+
+  <section aria-labelledby="try-title">
+    <h2 id="try-title">Try it in under an hour</h2>
+    <p>You can see a real prompt cache hit without hosting a model. Use any API that reports cached input tokens. No key belongs on this page.</p>
+    <ol>
+      <li>Write one system prompt and keep it identical. Put the transcript next. Put the rubric last. The bytes before the rubric have to match across all six calls.</li>
+      <li>Batch the six rubrics for one transcript before you start the next transcript, so the cache is still warm. Calls two through six should report cached input tokens. A rubric placed first, or a timestamp in the first line, changes token 0 and the cache misses.</li>
+      <li>Read input tokens, cached input tokens, and output tokens off the response. Multiply by your own prices. The three lines on this page are those three lines.</li>
+      <li>A public API will not read a middle layer for you. The stand-in is a short verdict plus a confidence number, then a second call for the long reason only when confidence is under your threshold. Score the short answers against a full-reasoning pass on a sample before you trust that threshold. The slider above is that check, on toy rules. Stopping too low hides fails and lifts the pass rate.</li>
+      <li>The engine in the post is <a href="https://github.com/fsdatalab/quail">Quail</a>. It is built to share a prefix inside one batch and to stop on a real probe. That is a model you host.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Brightwater Family Dental, the staff, the patients, and the transcripts are fictional. Token counts use a 4-character rule on text this page wrote. Prices are examples you can edit. No network request, no API key.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/andrew_li03/status/2129086587464278027">Source post</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
