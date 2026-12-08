@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Memory Recall Lab, Pinecrest Labs</title>
+<meta name="description" content="Pinecrest Labs, a fictional 3-person SaaS startup, recalls hand-written agent sessions with keyword BM25. Memory off repeats a failed approach. Overwrite drops the failure.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243362'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Pinecrest Labs, a fictional 3-person SaaS startup</p>
+    <h1>Agent Memory Recall Lab</h1>
+    <p class="lede">Ava Lin, Marcus Bell, and Priya Nair are building Brindle, a changelog product for small software teams. Over three weeks their coding agents wrote 18 session summaries. This page searches those summaries the way a shared memory would, then shows what disappears if you throw failures away.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/art_zucker/status/2128467099198935489">Arthur Zucker (@art_zucker)</a>, 3 Dec 2026:</p>
+    <blockquote>
+      <p>I only use open models now, and I save each trace using <a href="https://github.com/huggingface/funes">huggingface/funes</a> to a private dataset on HF. This means I'll be able to distill my knowledge in a model later on with all the failures.</p>
+      <p>I use <a href="https://github.com/herdrdev/herdr">herdr</a> to manage different sessions, and <a href="https://github.com/earendil-works/pi">pi</a> as my main harness.</p>
+    </blockquote>
+    <p>The funes README calls it “Durable memory for your AI coding agents.” The same post also names herdr and pi. This page is about the funes part: one memory of past sessions, failures included.</p>
+  </header>
+
+  <section class="caveat" aria-label="What funes does and what this page simulates">
+    <p>funes indexes past sessions from the agents you add into one append-only memory, so any of those agents can recall earlier decisions, rationale, and findings mid-task. Each hit shows which agent and session it came from. Recall mixes vector search and BM25, then a local reranker. You can publish that memory as a Hugging Face dataset, private by default, and a teammate or another machine recalls from it with one flag. funes keeps the raw passages, and the distillation into a model is a later step a person might run on those traces.</p>
+    <p>This page is a toy. The 18 summaries are fictional, the ranker is keyword BM25 only, and the grounded answer is a template that quotes the hits and names those sessions. The memory-off switch and the overwrite switch are contrasts on this page. funes itself is append-only, and it recalls only when an agent asks.</p>
+    <noscript>
+      <p>JavaScript ranks the sessions. With it off, the default question is why webhook signatures stopped using string equality. The 18 Nov 2026 Codex session (reverted) says the mismatch branch logged the secret and string equality is not timing-safe. The 19 Nov Claude Code session says the check is HMAC-SHA256. Memory off would try string equality again. Overwrite latest would keep only the 19 Nov session and drop the reason.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="ask-title">
+    <h2 id="ask-title">Ask the memory</h2>
+    <p>Eighteen fictional summaries from Claude Code, Codex, and Pi. Dates run from 16 Nov 2026 through 5 Dec 2026. Ava uses Claude Code, Marcus uses Codex, and Priya uses Pi.</p>
+    <div class="presets" id="presets" role="group" aria-label="Preset questions"></div>
+    <form id="ask">
+      <label for="question">Question</label>
+      <textarea id="question" name="question" rows="3" enterkeyhint="search" autocomplete="off" autocapitalize="sentences"></textarea>
+      <button type="submit">Recall</button>
+    </form>
+    <div class="switch-row">
+      <div>
+        <p class="switch-label" id="memory-label">Memory</p>
+        <div class="segment" role="group" aria-labelledby="memory-label">
+          <button type="button" id="memory-on" aria-pressed="true">Memory on</button>
+          <button type="button" id="memory-off" aria-pressed="false">Memory off</button>
+        </div>
+      </div>
+      <div>
+        <p class="switch-label" id="mode-label">How the store keeps notes</p>
+        <div class="segment" role="group" aria-labelledby="mode-label">
+          <button type="button" id="mode-append" aria-pressed="true">Append-only</button>
+          <button type="button" id="mode-overwrite" aria-pressed="false">Overwrite latest</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint" id="switch-hint">Memory on quotes the sessions that match. Memory off answers with no lookup. Append-only keeps the failed attempt. Overwrite latest keeps one note per topic, the newest, and the reason for the change can vanish.</p>
+  </section>
+
+  <section aria-labelledby="answer-title">
+    <h2 id="answer-title">Answer</h2>
+    <article id="answer" class="answer" aria-live="polite"></article>
+    <p id="note" class="banner"></p>
+    <div id="hits"></div>
+    <p id="score-note" class="hint"></p>
+  </section>
+
+  <section aria-labelledby="distill-title">
+    <h2 id="distill-title">Keep failures for distillation</h2>
+    <p>Arthur’s post saves every trace, failures included, so he can later distill that knowledge into a model. An append-only log still has the attempt that was reverted. Overwrite latest drops it, and a training set built from what remains never sees the reason.</p>
+    <div class="counts" id="counts"></div>
+    <p id="example-label"></p>
+    <pre class="jsonl" id="jsonl"></pre>
+    <p class="hint">One fictional turn in the <a href="https://github.com/huggingface/funes/blob/main/docs/funes-jsonl.md">funes JSONL</a> shape, pretty-printed so it fits a phone. A real file is one object per line. funes indexes turns like this into chunks and can publish the memory as a Hugging Face dataset, private by default. This line was written for the demo. It is not an export from a real dataset.</p>
+  </section>
+
+  <section aria-labelledby="log-title">
+    <h2 id="log-title">The 18 sessions</h2>
+    <p>Hand-written summaries, not transcripts. A real funes hit is a passage from the original session, with the agent that wrote it.</p>
+    <div id="log"></div>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Pinecrest Labs, Brindle, Ava Lin, Marcus Bell, Priya Nair, and every session are fictional. No network request, no API key, no model call.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/art_zucker/status/2128467099198935489">Source post</a> · <a href="https://github.com/huggingface/funes">funes</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
