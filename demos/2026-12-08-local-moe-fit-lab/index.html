@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Local MoE Fit Lab, Brightpath Veterinary Clinic</title>
+<meta name="description" content="Brightpath Veterinary Clinic, a fictional 4-vet animal hospital, estimates whether a 35B-total, 3B-active mixture-of-experts model fits one local machine. Memory follows the total. Decode follows the active slice.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243362'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Brightpath Veterinary Clinic, a fictional 4-vet animal hospital</p>
+    <h1>Local MoE Fit Lab</h1>
+    <p class="lede">Dr. Priya Shah, Dr. Owen Blake, Dr. Lena Ortiz, and Dr. Samir Adeyemi want visit notes and client details on a machine in the clinic, instead of a cloud API. A mixture-of-experts model can be large on disk and still fast per token: memory follows the total parameter count, and decode speed is roughly bounded by memory bandwidth divided by the bytes of active parameters read per token.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/Alibaba_Qwen/status/2128672205282435077">@Alibaba_Qwen</a>:</p>
+    <blockquote>
+      <p>Qwen4-35B-A3B is open-weight under Apache 2.0. A native multimodal MoE model (35B total, 3B activated), 1M-token native context. Outperforms dense Qwen3.8-27B, and matches Qwen3.8-Flash-Next at ~1/3 the size. Enhanced agentic capabilities for long-document analysis, enterprise knowledge bases, and edge deployment. Runs on a single GPU when quantized.</p>
+    </blockquote>
+    <p class="source">Related bookmark, <a href="https://x.com/CerebralCoding_/status/2129573996630839495">@CerebralCoding_</a>, for context on Apple silicon MoE kernels: MoE kernels in mlx-serve, above 4,000 tok/s prefill on an M5 Max.</p>
+  </header>
+
+  <section class="caveat" aria-label="What this page estimates">
+    <p><strong>Estimates, not a benchmark, and not a model card.</strong> The claims in the blockquote are the bookmarked post. This page does not add quality scores. It does not have a parameter count for Qwen3.8-Flash-Next, so it does not check the “about one third the size” line. The dense row is a 27B comparison in the size class of Qwen3.8-27B, with every parameter active. It is not a copy of that model’s layers. GB here means 1,000,000,000 bytes, so billions × bits ÷ 8 is the weight line. A file manager that uses GiB will show a smaller number, and a real quant file is larger still because of scales and metadata. This page does not know a download size.</p>
+    <p>The figure above 4,000 tok/s is prefill for MoE kernels in mlx-serve on an M5 Max, from the related bookmark. It is not a decode measurement of Qwen4-35B-A3B. None of the tok/s numbers calculated on this page use it. Real decode is lower than the bandwidth ceiling below.</p>
+    <p>KV layers, KV heads, head dim, and bytes per element are assumptions, not official specs. The post calls the model multimodal and gives it a 1M-token native context. This page only estimates text-token weights, a plain KV cache, and decode. It does not estimate image tokens, and the 1M context is a model capability, not a promise that the cache fits in a laptop.</p>
+    <noscript>
+      <p>JavaScript updates the numbers. Without it, the default reading is this. Qwen4-35B-A3B is 35 billion total and 3 billion active. At 4 bits, weights are 35 × 4 ÷ 8 = 17.5 GB. A dense 27B comparison is 27 × 4 ÷ 8 = 13.5 GB, smaller on disk and slower to decode, because all 27 billion are active. KV assumptions, not official specs: 32 layers, 8 KV heads, head dim 128, 2 bytes per element. Bytes per token are 2 × 32 × 8 × 128 × 2 = 131,072. At 8,192 tokens the cache is about 1.07 GB. OS headroom is an assumption of 6 GB. On a 36 GB machine the sum is about 24.6 GB, so the verdict is Fits, with about 11.4 GB spare. The 17.5 GB of q4 weights alone do not fit a 16 GB machine. At a 200 GB/s example, the decode upper bound is 200 ÷ 1.5 ≈ 133.3 tok/s for the MoE and 200 ÷ 13.5 ≈ 14.8 tok/s for the dense model. Real decode is lower. Brightpath Veterinary Clinic’s example day is 48 visit notes, 600 tokens in the note and 150 in the summary, 36,000 tokens. At the MoE upper bound that is 4 min 30 sec. At the dense upper bound it is 40 min 30 sec. An EXAMPLE cloud price of $2 per million tokens comes to $0.072. That price is not a vendor rate.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="fit-title">
+    <div id="livebar" class="livebar fits">
+      <p id="live-verdict" class="live-verdict">Fits</p>
+      <p id="live-detail">17.5 GB weights + 1.07 GB KV + 6 GB OS. This line updates as you change the controls.</p>
+    </div>
+    <h2 id="fit-title">Will it fit?</h2>
+    <p>Pick the model, the quant, the machine, and the context. Weights use the total parameter count. The dense 27B row is on the same bits, the same machine, and the same KV assumptions, so the gap is the parameter count.</p>
+
+    <fieldset>
+      <legend>Model</legend>
+      <div class="chips" id="model-chips" role="group" aria-label="Model">
+        <button type="button" id="model-moe" data-model="moe" aria-pressed="true">Qwen4-35B-A3B MoE</button>
+        <button type="button" id="model-dense" data-model="dense" aria-pressed="false">Dense 27B comparison</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Quantization</legend>
+      <div class="chips" id="quant-chips" role="group" aria-label="Quantization">
+        <button type="button" id="quant-q4" data-quant="q4" data-bits="4" aria-pressed="true">q4</button>
+        <button type="button" id="quant-q6" data-quant="q6" data-bits="6" aria-pressed="false">q6</button>
+        <button type="button" id="quant-q8" data-quant="q8" data-bits="8" aria-pressed="false">q8</button>
+        <button type="button" id="quant-bf16" data-quant="bf16" data-bits="16" aria-pressed="false">bf16</button>
+      </div>
+      <label class="field" for="bits">Bits per weight
+        <input id="bits" type="number" inputmode="decimal" min="1" max="32" step="0.5" value="4" autocomplete="off">
+      </label>
+      <p class="hint">q4, q6, q8, and bf16 fill in 4, 6, 8, and 16 bits per weight. Edit the number for another width. Real GGUF and MLX files also store scales, which this estimate leaves out.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Machine memory, unified</legend>
+      <div class="chips" id="ram-chips" role="group" aria-label="Machine memory">
+        <button type="button" data-ram="16" aria-pressed="false">16 GB</button>
+        <button type="button" data-ram="24" aria-pressed="false">24 GB</button>
+        <button type="button" data-ram="36" aria-pressed="true">36 GB</button>
+        <button type="button" data-ram="48" aria-pressed="false">48 GB</button>
+        <button type="button" data-ram="64" aria-pressed="false">64 GB</button>
+        <button type="button" data-ram="128" aria-pressed="false">128 GB</button>
+      </div>
+      <p class="hint">Treat this as the pool weights and KV must share. On a discrete GPU, use the GPU memory. This list is not a catalog of products.</p>
+    </fieldset>
+
+    <label class="slider-label" for="context">Context <span id="context-readout">8,192 tokens</span></label>
+    <input id="context" type="range" min="1024" max="1048576" step="1024" value="8192" aria-valuemin="1024" aria-valuemax="1048576" aria-valuenow="8192" aria-valuetext="8,192 tokens">
+    <div class="chips" id="context-jumps" role="group" aria-label="Context length">
+      <button type="button" data-context="4096" aria-pressed="false">4,096</button>
+      <button type="button" data-context="8192" aria-pressed="true">8,192</button>
+      <button type="button" data-context="32768" aria-pressed="false">32,768</button>
+      <button type="button" data-context="131072" aria-pressed="false">131,072</button>
+      <button type="button" data-context="1048576" aria-pressed="false">1,048,576</button>
+    </div>
+    <p class="hint">1,048,576 tokens is the slider’s stand-in for the post’s 1M-token native context. Move it and watch the KV term.</p>
+
+    <fieldset>
+      <legend>OS headroom</legend>
+      <div class="chips" id="head-chips" role="group" aria-label="OS headroom">
+        <button type="button" data-headroom="4" aria-pressed="false">4 GB</button>
+        <button type="button" data-headroom="6" aria-pressed="true">6 GB</button>
+        <button type="button" data-headroom="8" aria-pressed="false">8 GB</button>
+        <button type="button" data-headroom="12" aria-pressed="false">12 GB</button>
+      </div>
+      <label class="field" for="headroom">OS headroom, GB
+        <input id="headroom" type="number" inputmode="decimal" min="0" max="128" step="0.5" value="6" autocomplete="off">
+      </label>
+      <p class="hint">An assumption for the operating system and other apps. Not a measurement. Tight means the sum fits and less than 4 GB is spare. Doesn’t fit means the sum is over the machine.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>KV cache assumptions, not official specs</legend>
+      <div class="fields three">
+        <label class="field" for="layers">Layers, assumption
+          <input id="layers" type="number" inputmode="numeric" min="1" max="256" step="1" value="32" autocomplete="off">
+        </label>
+        <label class="field" for="kv-heads">KV heads, assumption
+          <input id="kv-heads" type="number" inputmode="numeric" min="1" max="256" step="1" value="8" autocomplete="off">
+        </label>
+        <label class="field" for="head-dim">Head dim, assumption
+          <input id="head-dim" type="number" inputmode="numeric" min="1" max="1024" step="1" value="128" autocomplete="off">
+        </label>
+      </div>
+      <label class="field" for="elem-bytes">Bytes per KV element, assumption
+        <input id="elem-bytes" type="number" inputmode="numeric" min="1" max="4" step="1" value="2" autocomplete="off">
+      </label>
+      <p class="hint">A plain grouped-query sketch stores one K and one V per KV head, per layer, per token. 2 bytes is fp16. These four numbers are assumptions, not official specs for Qwen4-35B-A3B or for the dense comparison. A real cache can be smaller (compressed or quantized KV) or larger.</p>
+    </fieldset>
+
+    <p id="verdict" class="verdict fits" aria-live="polite">Fits</p>
+    <p id="why">Weights are 35 billion × 4 bits ÷ 8 = 17.5 GB. The live line replaces this once JavaScript runs.</p>
+    <div class="meter">
+      <div class="meter-bar" id="meter-bar" role="img" aria-labelledby="why"></div>
+      <div class="meter-mark" id="meter-mark" hidden></div>
+    </div>
+    <ul class="legend" aria-hidden="true">
+      <li><i class="weights"></i> Weights</li>
+      <li><i class="kv"></i> KV cache</li>
+      <li><i class="headroom"></i> OS headroom</li>
+      <li><i class="spare"></i> Spare</li>
+    </ul>
+    <p id="meter-note" class="hint">The black tick is the machine’s memory. Color past the tick does not fit.</p>
+    <div class="stats" id="stats"></div>
+    <p id="contrast" class="panel"></p>
+    <div class="formula-card">
+      <h3>Formula</h3>
+      <ol>
+        <li>weights GB = total billions × bits per weight ÷ 8</li>
+        <li>KV bytes per token = 2 × layers × KV heads × head dim × bytes per element</li>
+        <li>KV GB = tokens × KV bytes per token ÷ 1,000,000,000</li>
+        <li>used GB = weights + KV cache + OS headroom</li>
+        <li>active GB per token = active billions × bits per weight ÷ 8</li>
+        <li>decode tok/s upper bound ≈ bandwidth GB/s ÷ active GB per token</li>
+      </ol>
+      <ol id="formula-plugged"></ol>
+    </div>
+  </section>
+
+  <section aria-labelledby="speed-title">
+    <h2 id="speed-title">How fast can decode be?</h2>
+    <p>Memory bandwidth divided by the bytes of active parameters read per token is a theoretical upper bound. The MoE reads about 3B weights per token. The dense comparison reads all 27B. Same bits, the MoE ceiling is 27 ÷ 3 = 9× the dense ceiling. Real decode is lower: kernels do not use the full bandwidth, the KV cache adds reads, and compute can cap the rate.</p>
+    <fieldset>
+      <legend>Memory bandwidth examples</legend>
+      <div class="chips" id="bw-chips" role="group" aria-label="Bandwidth examples">
+        <button type="button" data-gbps="100" aria-pressed="false">Laptop example, 100 GB/s</button>
+        <button type="button" data-gbps="200" aria-pressed="true">Pro-class example, 200 GB/s</button>
+        <button type="button" data-gbps="400" aria-pressed="false">Max-class example, 400 GB/s</button>
+        <button type="button" data-gbps="800" aria-pressed="false">High-bandwidth example, 800 GB/s</button>
+      </div>
+      <label class="field" for="bandwidth">Memory bandwidth, GB/s
+        <input id="bandwidth" type="number" inputmode="decimal" min="1" max="20000" step="10" value="200" autocomplete="off">
+      </label>
+      <p class="hint">Round examples you can click. They are not a measurement of any chip, and a 36 GB machine is not automatically one of these rates. Edit the number.</p>
+    </fieldset>
+    <div class="pair" id="speed-cards"></div>
+    <p id="speed-line" class="panel"></p>
+  </section>
+
+  <section aria-labelledby="day-title">
+    <h2 id="day-title">A day at Brightpath Veterinary Clinic</h2>
+    <p>The four vets keep patient visit notes and client info on the local machine. The counts below are a fictional example day, not a record of real patients. Each note is drafted and then summarized. This page times the whole token count at the decode upper bound, as if every token were generated. Reading a note (prefill) is usually faster per token than decode, so a real “read the note, write a shorter summary” batch can finish sooner. This page does not estimate prefill, and it does not use the mlx-serve prefill figure.</p>
+    <div class="fields three">
+      <label class="field" for="notes">Visit notes per day
+        <input id="notes" type="number" inputmode="numeric" min="0" max="10000" step="1" value="48" autocomplete="off">
+      </label>
+      <label class="field" for="note-tokens">Average tokens per note
+        <input id="note-tokens" type="number" inputmode="numeric" min="0" max="1000000" step="10" value="600" autocomplete="off">
+      </label>
+      <label class="field" for="summary-tokens">Average tokens per summary
+        <input id="summary-tokens" type="number" inputmode="numeric" min="0" max="1000000" step="10" value="150" autocomplete="off">
+      </label>
+    </div>
+    <label class="field" for="price">EXAMPLE cloud price, USD per million tokens
+      <input id="price" type="number" inputmode="decimal" min="0" max="10000" step="0.25" value="2" autocomplete="off">
+    </label>
+    <p class="hint">EXAMPLE default: $2 per million tokens. This is not a real vendor price. Type any rate you want to compare. Local has no per-token API fee in this story. Electricity and the machine are not priced.</p>
+    <p id="batch-lead"></p>
+    <div class="batch" id="batch"></div>
+  </section>
+
+  <section aria-labelledby="mac-title">
+    <h2 id="mac-title">Try it on your Mac</h2>
+    <div class="try-box">
+      <ol>
+        <li>Read the fit verdict for the quant and the context you actually want. The post says a quantized build runs on a single GPU. That verdict is this page’s sum of weights, KV cache, and OS headroom. It is not a run on a GPU.</li>
+        <li>Install a local runner you already trust. On a Mac, common choices are Ollama, LM Studio, and mlx-lm. GGUF builds open in Ollama and LM Studio. MLX builds open in mlx-lm.</li>
+        <li>The related bookmark is about MoE kernels in mlx-serve. That is a different program from mlx-lm. Its prefill figure is not a decode score for this model.</li>
+        <li>Find a quantized GGUF or MLX build from the publisher or a conversion repo. Confirm the Apache 2.0 license the post states before you download. This page does not name a repository, a model tag, or a file size.</li>
+        <li>Open that build in the app, and point it only at notes that are allowed to stay on the machine. Brightpath Veterinary Clinic, in this story, keeps visit notes and client details local.</li>
+        <li>Compare the app’s own memory readout with the estimate here. If a long context flips the verdict to doesn’t fit, shorten the context. The 1M-token native context is a capability of the model, not a promise that a million-token cache fits in laptop memory.</li>
+        <li>Treat the tok/s box as a ceiling. A slower number in the app is the normal gap between a bandwidth upper bound and a real kernel.</li>
+      </ol>
+    </div>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Brightpath Veterinary Clinic, the four vets, and every visit note are fictional. No network request, no API key, no model call. Quality claims belong to the source post. Fit, tok/s, and the cloud dollar are estimates.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/Alibaba_Qwen/status/2128672205282435077">Source post</a> · <a href="https://x.com/CerebralCoding_/status/2129573996630839495">Related bookmark</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
