@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Harness Unhobbling Lab, Thistle &amp; Stone Landscaping</title>
+<meta name="description" content="Thistle &amp; Stone Landscaping, a made-up 12-crew residential landscaping and lawn-care company, turns harness rituals on and off for a simulated 12-ticket support shift.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23234237'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Thistle &amp; Stone Landscaping, a made-up 12-crew residential landscaping and lawn-care company</p>
+    <h1>Harness Unhobbling Lab</h1>
+    <h2>What this shows</h2>
+    <p class="lede">The support agent reschedules a mow for rain, refunds a missed visit, quotes add-on mulching, escalates a damaged sprinkler head, and answers a billing question. Structure that used to patch weaker models can now raise the bill, or make the agent stop early, without a better answer. Turn a ritual on and the example bill uses that pattern’s cited multiplier. Drop the token budget and late tickets end as unread hand-off notes. Then a small linter marks the same habits in an old system prompt.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/ClaudeDevs/status/2130377920824877172">@ClaudeDevs</a>, linking Lance Martin, “Unhobbling agent harnesses,” Dec 8, 2026:</p>
+    <blockquote>
+      <p>Agent harnesses need to balance adding structure with getting out of Claude’s way. As Claude gets more capable, it’s important to get out of Claude’s way by removing structure that is no longer helpful.</p>
+    </blockquote>
+    <p class="source"><a href="https://claude.dev/blog/unhobbling-agent-harnesses/">Unhobbling agent harnesses</a> on claude.dev. The post also names <code>prompt-audit</code> and <code>harness-audit</code> in the claude-api skill. This page does not run those commands.</p>
+  </header>
+
+  <section class="caveat" aria-label="What is cited and what is simulated">
+    <p><span class="tag cited">Cited</span> marks a figure from Lance Martin’s post. <span class="tag sim">Simulated</span> marks a number this page calculated for the fictional shift or the sample prompt. It is not a new benchmark.</p>
+    <p><strong>Cost multipliers from the source's toy benchmark; ticket data simulated.</strong> The post measured each pattern on its own, on a toy support-desk benchmark of 44 tickets. This page multiplies those averages together when several toggles are on. That stack was not measured. The source reported no accuracy gain for the verification ritual or the per-call reviewer. This page does not score accuracy, and it does not invent an accuracy number for the other patterns.</p>
+    <p>The budget pair is also the source’s. A 6,000-token budget for a 12-ticket shift, with a visible countdown, resolved 37 of 90 late-shift tickets (41%). Late shift means the last 5 tickets per shift, across 18 shifts. The same countdown from 40,000 tokens resolved 90 of 90. Nothing enforced the limit. The model stopped and wrote hand-off notes that nothing picked up. Ticket text, token sizes, and the example price are simulated. The token sizes are a fixture, seed 20261209, chosen so a 6,000 countdown can finish the early tickets and runs low on the late ones.</p>
+    <noscript>
+      <p>JavaScript runs the shift. With the four cost rituals on and a 6,000-token budget, the last three tickets are unread hand-off notes. Finished tickets are billed with 1.23 × 1.89 × 1.55 × 1.11, the cited factors stacked. Rituals off at 40,000 finishes all 12. The old prompt’s IMPORTANT, MUST, and CRITICAL lines, the 7-step order, and the mandatory Records-agent lookup are the lines the linter marks. The refund-over-$200 rule stays.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="toggles-title">
+    <h2 id="toggles-title">Harness toggles</h2>
+    <p>Each cost toggle applies the cited average to every finished ticket. The trace shows where the extra call lands. A hand-off note is not multiplied. The countdown spends simulated base tokens only, so the budget knob and the cost knobs stay separate, the way the source measured them.</p>
+    <fieldset>
+      <legend>Anti-patterns with a cited cost</legend>
+      <label class="check"><input id="ritual" type="checkbox" checked> <span><strong>Verification ritual.</strong> After a refund or escalation, look the order up again. <span class="tag cited">Cited</span> about +23% cost per ticket, no accuracy gain, across all 44 tickets.</span></label>
+      <label class="check"><input id="reviewer" type="checkbox" checked> <span><strong>Per-call reviewer.</strong> A reviewer model checks every tool call. <span class="tag cited">Cited</span> about +89% cost per ticket, no accuracy gain.</span></label>
+      <label class="check"><input id="delegation" type="checkbox" checked> <span><strong>Mandatory specialist delegation.</strong> Fact-finding must go to the Records agent. Off means the specialist is offered, not required. <span class="tag cited">Cited</span> about +55% cost per ticket. The main agent often looked the same order up anyway.</span></label>
+      <label class="check"><input id="booster" type="checkbox" checked> <span><strong>Booster.</strong> “Be extra careful on every ticket.” <span class="tag cited">Cited</span> about +11% cost per ticket, from an extra refund-history check. The post gives no accuracy figure for this one.</span></label>
+    </fieldset>
+
+    <label class="slider-label" for="budget">Token budget for the 12-ticket shift <span id="budget-readout">6,000 tokens for this 12-ticket shift</span></label>
+    <input id="budget" type="range" min="6000" max="40000" step="1000" value="6000" aria-valuemin="6000" aria-valuemax="40000" aria-valuenow="6000" aria-valuetext="6,000 tokens for this 12-ticket shift">
+    <div class="ends">
+      <span>6,000, cited tight budget</span>
+      <span>40,000, cited roomy budget</span>
+    </div>
+    <p class="hint">The countdown is visible on purpose. The post says a timeout with no clock is its own anti-pattern: the agent cannot plan around a limit it cannot see. No cost figure is given for that one. <span class="tag sim">Simulated</span> budgets between 6,000 and 40,000 are not in the post.</p>
+    <div class="actions presets">
+      <button type="button" id="preset-tight" aria-pressed="true">Hobbled, 6,000</button>
+      <button type="button" id="preset-roomy" aria-pressed="false">Hobbled, 40,000</button>
+      <button type="button" id="preset-off" aria-pressed="false">Rituals off, 40,000</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="shift-title">
+    <div id="livebar" class="livebar warn">
+      <p id="live-headline"><strong>Running the shift.</strong></p>
+      <p id="live-detail" class="muted">The ticket list replaces this line.</p>
+    </div>
+    <h2 id="shift-title">One simulated shift</h2>
+    <p id="summary" aria-live="polite">Twelve fictional tickets. No phone numbers, no email addresses, no street numbers. Customers and places are made up.</p>
+    <div class="stats" id="stats"></div>
+    <div class="meter" id="meter" role="img" aria-label="Countdown"><div class="meter-fill" id="meter-fill"></div></div>
+    <p id="meter-note" class="hint"></p>
+    <div class="actions jumps">
+      <button type="button" id="show-handoff">Show a hand-off note</button>
+      <button type="button" id="show-kept">Show the over-$200 refund</button>
+      <button type="button" id="expand">Expand all tickets</button>
+      <button type="button" id="collapse">Collapse all tickets</button>
+    </div>
+    <p id="jump-note" aria-live="polite"></p>
+    <div id="tickets"></div>
+    <details>
+      <summary>Show the arithmetic</summary>
+      <pre class="math" id="arithmetic"></pre>
+    </details>
+  </section>
+
+  <section aria-labelledby="audit-title">
+    <h2 id="audit-title">Prompt audit</h2>
+    <p>This is a sample old-style system prompt for the same desk. The linter is a set of rules in the browser. It is not <code>/doctor prompt-audit</code> and not <code>/claude-api prompt-audit</code>. The post says Claude Code removed over 80% of its system prompt, including many fixed rules, with no measurable loss on coding evaluations. The line and word counts below are this sample only.</p>
+    <div id="prompt-block" class="prompt" aria-label="System prompt"></div>
+    <div class="actions">
+      <button type="button" id="apply-fixes" aria-pressed="false">Apply fixes</button>
+    </div>
+    <p id="prompt-counts" class="counts"></p>
+    <div id="findings"></div>
+  </section>
+
+  <section class="gotcha" aria-labelledby="gotcha-title">
+    <h2 id="gotcha-title">Not every rule is dead weight</h2>
+    <p>Keep a rule whose order or completeness matters, and say when it applies and why. Thistle &amp; Stone keeps this one: never issue a refund over $200 without owner approval. It applies when the refund is over $200, because that refund moves money the owner has to approve before it is issued. The rituals can come off. This rule stays.</p>
+    <p>Also keep one completion check on the finished reply. That is the post’s guidance. It is not a reviewer after every tool call, and this page does not bill it as the +89% reviewer.</p>
+    <p id="kept-example">Ticket TS-2407 is the $340 cleanup. The trace asks the owner and does not call issue_refund.</p>
+  </section>
+
+  <section aria-labelledby="also-title">
+    <h2 id="also-title">Also named in the post, with no cost figure</h2>
+    <ul>
+      <li><strong>Reasoning scaffolds.</strong> Forced think-out-loud tags, or a think tool. The sample prompt has the tags. The post gives no cost for them.</li>
+      <li><strong>Fixed process guidance.</strong> A rigid step order. The sample’s 7-step list is that pattern. Narrow tools versus a general tool such as a shell or SQL are the same family of “decide the method in advance,” and the post gives no cost for them either.</li>
+      <li><strong>No sense of time.</strong> A timeout without a visible clock. The countdown on this shift is the opposite: the limit is on screen. The post gives no cost for a hidden clock.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="guide-title">
+    <h2 id="guide-title">What the post says to do instead</h2>
+    <ul>
+      <li>Check finished work against clear completion criteria. Send a specific failure back, and limit retries.</li>
+      <li>Control effort with the effort parameter, not with IMPORTANT, MUST, or CRITICAL.</li>
+      <li>Give the goal, the reasons behind it, and the completion criteria.</li>
+      <li>For a rule you keep, say when it applies and why.</li>
+      <li>Offer a sub-agent when delegation is worthwhile. Do not make it mandatory.</li>
+      <li>Show the real time and token limits. Keep hard limits as backstops, and keep required approvals.</li>
+    </ul>
+    <p>For a Claude Code project the post points at <code>/doctor prompt-audit</code>. For a custom harness it points at <code>/claude-api prompt-audit</code> and <code>/claude-api harness-audit</code>. The authors planted eight anti-patterns one at a time and wrote that the audits cut cost per ticket by about 23%, with accuracy up around 0.8 points. They say to treat that as illustrative. This page does not apply that 23% on top of the toggles. The ritual’s +23% is a different figure, the one measured on the 44 tickets.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Thistle &amp; Stone Landscaping, the crews, the customers, and the tickets are fictional. No network request, no API key, no tracker. Cited figures belong to Lance Martin’s post. Everything else on the shift is simulated.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/ClaudeDevs/status/2130377920824877172">Source post</a> · <a href="https://claude.dev/blog/unhobbling-agent-harnesses/">Blog post</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
