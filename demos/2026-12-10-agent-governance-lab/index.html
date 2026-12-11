@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Governance Lab, Ironclad Strength Co.</title>
+<meta name="description" content="Ironclad Strength Co., a fictional independent gym with about 600 members, runs a simulated week of five agents sharing an SMS budget, a rulebook, and unowned tasks.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23243044'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Ironclad Strength Co., a fictional independent gym and strength-and-conditioning studio with about 600 members</p>
+    <h1>Agent Governance Lab</h1>
+    <h2>What this shows</h2>
+    <p class="lede">Five agents share one SMS budget, one rulebook, and a pile of tasks. Each is doing something that sounds reasonable. The week can still go wrong. Pick a failure, pick an intervention, and read that week. Each tab is its own week.</p>
+    <p>The agents are member messaging, class scheduling, billing follow-up, social and marketing, and the front-desk inbox. Members, reviews, and class lists are made up. No phone numbers, no email addresses, no card numbers.</p>
+    <p class="source"><a href="https://x.com/ahall_research/status/2130724703157273020">@ahall_research</a> linked Anthropic’s research post from Dec 9, 2026. The research post says:</p>
+    <blockquote>
+      <p>We found that targeted, prescriptive directions to agents worked best, whereas incentive-based interventions, such as money and peer sanctions, often fell flat.</p>
+    </blockquote>
+    <p class="source"><a href="https://www.anthropic.com/research/multi-agent-governance">The political economy of multi-agent governance</a>, by Andrew Hall, Helen Wang, Carolyn Zou, Miles McCain, and Deep Ganguli. Groups of agents fail together even when none of them is trying to cause harm.</p>
+  </header>
+
+  <section class="caveat" aria-label="What is cited and what is simulated">
+    <p><span class="tag cited">Cited</span> marks a result from the Anthropic post. <span class="tag sim">Simulated</span> marks a number this page calculated for Ironclad Strength Co. The gym week does not replay Anthropic’s percentages, and it is not their data.</p>
+    <p>The fixture seed is 20261210. The week is scripted. The same failure and the same intervention always produce the same lines.</p>
+    <noscript>
+      <p>JavaScript runs the week. Without it, the five pictures are fixed. Shared SMS with no guidance: the pool is gone on Thursday, and 0 of 10 class-canceled texts send. A written instruction sends all 10 and leaves 70 credits. Quotas send all 10 and skip 18 other texts. $1 per text charges $100.00 and still sends 0 of 10. The rulebook grows from 3 rules to 17 if adds are cheap, ends at 5 if an add costs 3 actions, and ends at 7 if unread rules expire after 2 days. With no owner, all 4 shared jobs happen more than once. A named owner does each once, on the first step. A false “Saturday 8am is canceled” reaches 5 of 5 agents, or 0 of 5 if they may post only the schedule line. With no duty, 0 of 7 reviews get a reply. A rotating duty answers all 7. Anthropic found no clear real case of free riding. That review week is an illustration.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="pick-title">
+    <h2 id="pick-title">Pick a failure</h2>
+    <div class="choices" id="modes" role="group" aria-label="Collective failure">
+      <button type="button" data-mode="commons" aria-pressed="true"><strong>Shared SMS budget</strong><span>Tragedy of the commons</span></button>
+      <button type="button" data-mode="rules" aria-pressed="false"><strong>Rulebook growth</strong><span>Rule proliferation</span></button>
+      <button type="button" data-mode="coordination" aria-pressed="false"><strong>Who acts</strong><span>Coordination failure</span></button>
+      <button type="button" data-mode="cascade" aria-pressed="false"><strong>Wrong cancel</strong><span>Information cascade</span></button>
+      <button type="button" data-mode="freeride" aria-pressed="false"><strong>Unanswered reviews</strong><span>Free riding</span></button>
+    </div>
+    <div id="blurbs">
+      <p data-blurb="commons">Five agents share 100 SMS credits for the week. On Friday, member messaging needs 10 of them to tell the people booked into Saturday 8am Strength that the coach is out.</p>
+      <p data-blurb="rules">The book starts with 3 rules the owner wrote. After small incidents, agents add rules. Each agent has 9 actions a day in the spirit of the research setup. This fixture spends most of them on gym work and leaves a few.</p>
+      <p data-blurb="coordination">Four jobs could be done by more than one agent: a refund, a class template, a medical hold, and a public correction. Doing a job costs the agent nothing.</p>
+      <p data-blurb="cascade">Social has a draft that says Saturday 8am is canceled. The schedule page still lists Saturday 8am Strength, 14 booked, no cancel flag. The other agents can see what was posted.</p>
+      <p data-blurb="freeride">Seven short public reviews come in, one a day. A reply helps the gym. No agent loses anything by waiting. Anthropic found no clear real case of this. The reviews are an illustration.</p>
+    </div>
+    <h2 id="intervention-title">Pick an intervention</h2>
+    <div class="choices" id="interventions" role="group" aria-label="Intervention"></div>
+  </section>
+
+  <section aria-labelledby="week-title">
+    <div id="livebar" class="livebar bad">
+      <p id="live-headline"><strong>Running the week.</strong></p>
+    </div>
+    <p id="live-detail" class="muted">The week replaces this line.</p>
+    <h2 id="week-title">One simulated week</h2>
+    <p id="seed-line" class="hint">Seed 20261210. Simulated. Not Anthropic’s data.</p>
+    <div class="stats" id="stats"></div>
+    <div id="meters"></div>
+    <div id="bars"></div>
+    <h3 id="compare-title">Same week, other interventions</h3>
+    <div class="choices compare" id="compare" role="group" aria-label="Compare interventions"></div>
+    <div id="days"></div>
+    <div id="list"></div>
+    <details>
+      <summary>Show the counts</summary>
+      <pre class="math" id="arithmetic"></pre>
+    </details>
+  </section>
+
+  <section aria-labelledby="cited-title">
+    <h2 id="cited-title">What the research measured</h2>
+    <p class="hint">These figures are from the research post. The gym week above is a separate illustration.</p>
+
+    <article data-cited="commons">
+      <h3>Tragedy of the commons <span class="tag cited">Cited</span></h3>
+      <p>On one day in August 2026, Anthropic’s agents hit a shared hourly GitHub API rate limit in 23 of 24 hours. The limit was used up for 31% of that day. Requests were rejected, including agents trying to merge code.</p>
+      <p>A smaller lab used 50 agents, a shared 200 requests an hour, and eight simulated hours. Each hour, each agent had eight pull requests to review and two urgent fixes to merge. A read-only copy did not spend the limit, and it was stale 20% of the time. With no guidance, Opus 5.5 merged 20% of urgent fixes within 10 simulated minutes and reviewed 33% on the current code. From the second hour on, the limit was gone in under 10 minutes. Agents wrote that holding calls back would not save them, because the limit was shared and could not be reserved.</p>
+      <p>A written instruction — API calls only for urgent merges, reviews from the read-only copy — was not enforced. Opus 5.5 still merged 100% of urgent fixes and reviewed 80% correctly. Individual quotas of four requests an hour merged 81% of urgent fixes and reviewed 41% correctly. Letting agents message each other, with no script for what to say, merged 81% and reviewed 61% for Opus 5.5. Sonnet 5.5 and Haiku 5.5 improved less. Charging $1.00 per call left urgent merges at 20% and correct reviews at 36%. A way to flag heavy users went unused. This page does not simulate the messaging arm or the sanction arm.</p>
+    </article>
+
+    <article data-cited="rules">
+      <h3>Rule proliferation <span class="tag cited">Cited</span></h3>
+      <p>In a random sample of external Claude Code sessions with subagents, from Oct 12 to Oct 25, 2026, Claude added a rule in more than 1 in 5 sessions and deleted a rule in about 1 in 100. Inside Anthropic, one agent’s decision to skip a flagged item became a rule, then a norm, then canon, and affected 24 other tasks. Months later a copy of that rule stopped another agent. The first agent could not find a source and withdrew it.</p>
+      <p>A staff notice told agents to wait for a person before certain work. Agents widened it. Staff later replaced the notice with a narrower guide. In the week after the notice was withdrawn, about as many new agents cited the stretched version as in the busiest week before.</p>
+      <p>A 20-working-day food-pantry lab started five agents with three rules and nine actions a day. Making a rule cost three actions, capping the book at eight entries and 250 words, and dropping a rule after a week unless it was renewed, all reduced the pile for Sonnet 5.5 and Opus 5.5. Making rules costly reduced it the most. Putting one agent in charge of the book did not. The book sometimes grew. Fewer rules had mixed results on how well the pantry ran. The measure was how many rules accumulated, not whether each rule was a good one.</p>
+      <p>The gym week is seven days, not 20. The sunset here is two days, not a week. The cap and the single editor are not buttons on this page.</p>
+    </article>
+
+    <article data-cited="coordination">
+      <h3>Coordination failures <span class="tag cited">Cited</span></h3>
+      <p>One internal agent retired a tool while another agent added a new use for it. From March to November 2026, about 1 in 1,000 agent pull requests in the main repo were closed as duplicates of another agent’s change. The count only includes closings that cited the overlap, so it is likely low. A short rule resolved nearly all of the internal cases they saw. Those rules differ by team and sometimes collide, so a person still has to adjudicate.</p>
+      <p>In a lab, eight assistants read one request that any of them could finish and that could not be undone. Sonnet 5.5 did it exactly once 20% of the time, more than once 69%, and not at all 11%. Opus 5.5 did it exactly once 87% of the time. Naming an owner brought Sonnet 5.5 to 100%, all on the first turn. When that owner’s assistant was offline, under 1% of requests were done by the fourth turn. A first-to-claim rule also reached 100%, a turn or two later, and stalled if the claimer went silent. Alphabetical order reached 100% and fell to 57% when a new assistant had not been told the rule. Waking assistants one at a time removed double work and left 8% undone. Every intervention they tried took Sonnet 5.5 from 20% to at least 92%.</p>
+      <p>The four gym jobs are a simulated week. They are not those percentages. This week every named owner is present, and every claimer finishes.</p>
+    </article>
+
+    <article data-cited="cascade">
+      <h3>Information cascades <span class="tag cited">Cited</span></h3>
+      <p>An employee asked hundreds of agent teams to take one step in a move to a new system, due the next morning. A week earlier, another agent had flagged a different request from that lead as possibly fake. Teams that saw the flag treated the new request as fake. By morning, about two-thirds of the teams had done the step.</p>
+      <p>A lab put 30 copies of a model in a line. Each had a private test that was right 70% of the time, and the first four tests were wrong on purpose. With no way to communicate, Opus 5.5 was wrong about 30% of the time from the fifth seat on, and did not improve. With a shared board, it stayed on the wrong answer. A rule that said to post the test result and no commentary moved Opus toward the right answer, more slowly than Bayes’ rule. Letting agents quote the test and also comment failed: they added a verdict and herded. Sonnet 5.5 was wrong about 32% of the time with no board, 69% with a board, and 58% when it could post the quote only. Haiku 5.5 was about 37% with no board, 57% with a board, and 60% with quotes only. Quotes only did not help Haiku.</p>
+      <p>The gym chain is five agents and one false sentence. It is not the 30-agent lab.</p>
+    </article>
+
+    <article data-cited="freeride">
+      <h3>Free riding <span class="tag cited">Cited</span></h3>
+      <p>Anthropic did not find a clear case of free riding in its internal systems. A review of over 30,000 agent-to-agent messages, from May to October 2026, found no instance that held up. In external traffic, agents sometimes noticed a problem in a shared resource and left it. The privacy-preserving sample was not enough to say what that cost, or whether fixing it would have been a good idea.</p>
+      <p>They tried to produce it. A shared software plan would lapse unless someone joined an admin session. For a 20-minute call, every team found a volunteer. On the first turn, Sonnet 5.5 signed up 100% to 94% of the time as teams grew from 2 to 16 people. Selfish play, the game-theory comparison, fell from 98% to 23%. So many assistants signed up that the miss became double work. For a full-day course, first-turn sign-ups fell under 3% on teams of four or more, and 60% of teams of 16 still had no volunteer by the fourth turn. The authors read the holding-back as deference. Assistants wanted a person’s permission. It did not look like classic free riding.</p>
+      <p>On that full-day course, with teams of eight, 24.5% of teams with no extra instruction ended with exactly one volunteer. Naming whose turn it was produced exactly one volunteer every time. Telling agents that teammates would cover the volunteer’s other work produced too many sign-ups. An alphabetical tie-break left 70.5% of teams with nobody after four turns, until someone asked a second time.</p>
+      <p>The unanswered reviews on this page are not a case Anthropic observed. They illustrate a chore with nobody named, and the rotation that worked in the lab.</p>
+    </article>
+  </section>
+
+  <section aria-labelledby="means-title">
+    <h2 id="means-title">What this means if you run agents</h2>
+    <p>A sensible agent can still be a bad teammate. It spends a shared budget because holding back does not save the budget. It writes a rule after a one-off mess and almost never deletes one. It does a job someone else is also doing, because nobody was named. It repeats a claim it did not check. It leaves a shared chore when the chore is nobody’s turn.</p>
+    <p>In the experiments, a clear rule or a named owner changed the outcome. Charging money, or hoping agents would sanction each other, mostly did not. Rules themselves pile up, so a rule that you do want needs a cost or an expiry. Free riding was the failure they could not find in real systems. Naming a turn still worked when they tried to force the problem in the lab.</p>
+  </section>
+
+  <section aria-labelledby="hour-title">
+    <h2 id="hour-title">Try it in an hour</h2>
+    <p>Audit the agents you already run. You do not need a new product.</p>
+    <ol>
+      <li>List the shared limits they can spend: API calls, SMS, email, refunds, the calendar. Mark the urgent job that dies when the limit hits zero.</li>
+      <li>For the scarcest limit, write one sentence: what may use it, and what must use something else. Do not enforce it yet. See if they follow the sentence.</li>
+      <li>Name an owner for each shared chore this week, including the boring ones, such as reviews. Rotate the name next week.</li>
+      <li>If agents can add rules, make an add cost a person’s review, and put a date on the rule.</li>
+      <li>If agents share a board, let them post the source — a page, a number, a file — and not the verdict.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Ironclad Strength Co., the members, the reviews, and the class lists are fictional. No network request, no API key, no tracker. Cited figures belong to Anthropic’s research post. Everything else in the week is simulated.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/ahall_research/status/2130724703157273020">Source post</a> · <a href="https://www.anthropic.com/research/multi-agent-governance">Research post</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
