@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grounded Extraction Lab, Foxglove Barn</title>
+<meta name="description" content="Foxglove Barn, a fictional wedding venue, turns messy inquiry emails into booking-sheet rows. Each value is highlighted on the words it came from, or flagged when the email never said it.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%235c2a45'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Foxglove Barn, a fictional rustic wedding and event venue</p>
+    <h1>Grounded Extraction Lab</h1>
+    <h2>What this shows</h2>
+    <p class="lede">About 40 free-form inquiry emails arrive in a week. The booking sheet wants one row each: event type, date or date range, guest count, budget, catering and bar, contact name, special requests. The notes are messy. A date gets changed mid-email. A count says “maybe 120ish.” A budget is per head, or missing.</p>
+    <p>LangExtract is an open-source Python library that sends text to a language model with a few worked examples, then keeps a character span for every extracted value. This page is a hand-built, phone-friendly sketch of that idea: a sheet, the email, and a highlight on the words a cell came from. Nothing here calls a model.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/mdancho84/status/2131063664773877929">@mdancho84</a>, Dec 10, 2026:</p>
+    <blockquote>
+      <p>Google just released LangExtract: Open-source. Free. Better than $100K enterprise tools.</p>
+    </blockquote>
+    <p class="source">That price comparison is the post’s claim. This page does not test it, and it does not report an accuracy number. Google’s own introduction is the <a href="https://developers.googleblog.com/introducing-langextract-a-gemini-powered-information-extraction-library/">Developers Blog post of July 30, 2025</a>. The library’s README is the source for the class names and the calls in the snippet below. <a href="https://github.com/google/langextract">github.com/google/langextract</a></p>
+  </header>
+
+  <section class="caveat" aria-label="What is simulated">
+    <p><span class="tag sim">Simulated</span> The six emails, the example notes, and every sheet row were written by hand for Foxglove Barn. They are not LangExtract output. Names are fictional. There are no phone numbers, email addresses, street addresses, or card numbers.</p>
+    <p>A value can look tidy and still be wrong. Grounding means the value has to point at characters that are actually in the note. If it cannot, LangExtract leaves <code>char_interval</code> empty. The README’s filter is <code>[e for e in result.extractions if e.char_interval]</code>.</p>
+    <noscript>
+      <p>JavaScript runs the toggles. Without it: Elena Voss asks for Saturday, June 12, 2027, then changes the date to Saturday, June 19, 2027. A pass with no example of a correction keeps June 12. Sam Okonkwo’s note never states a budget. An ungrounded sheet can still read $6,500 total. Those digits are not in the note, so a grounded pass leaves the budget unfilled. Jonah Hale writes “maybe 120ish people” and a Friday-through-Sunday range. Marcus Bell writes “$85 a head,” not a multiplied total. Willa Perez says “We don't have a budget yet” and offers two Saturdays. Priya Nandakumar states every field.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="controls-title">
+    <h2 id="controls-title">Set up the simulated pass</h2>
+    <p>Both controls switch among results that were stored in the page. The example control changes how field formats line up. The grounding control decides whether a value with no source span is filled in or flagged.</p>
+    <h3>Worked examples</h3>
+    <div class="choices triple" id="examples-control" role="group" aria-label="Number of worked examples">
+      <button type="button" class="choice" id="ex-0" data-examples="0" aria-pressed="true"><strong>0 examples</strong><span>Copy whatever words turn up</span></button>
+      <button type="button" class="choice" id="ex-1" data-examples="1" aria-pressed="false"><strong>1 example</strong><span>One wedding, one total</span></button>
+      <button type="button" class="choice" id="ex-3" data-examples="3" aria-pressed="false"><strong>3 examples</strong><span>Range, hedge, correction, per head</span></button>
+    </div>
+    <p id="example-note" class="hint"></p>
+    <h3>Grounding check</h3>
+    <div class="choices pair" role="group" aria-label="Grounding check">
+      <button type="button" class="choice" id="ground-on" aria-pressed="true"><strong>Grounding on</strong><span>No span, no fill. Highlights stay.</span></button>
+      <button type="button" class="choice" id="ground-off" aria-pressed="false"><strong>Grounding off</strong><span>A plausible cell can be invented.</span></button>
+    </div>
+  </section>
+
+  <section aria-labelledby="sheet-title">
+    <div id="livebar" class="livebar good">
+      <p id="live"><strong>Grounding check on.</strong> Simulated pass. No model was called.</p>
+    </div>
+    <h2 id="sheet-title">One inquiry, one row</h2>
+    <p id="lesson"></p>
+    <div class="choices" id="emails" role="group" aria-label="Inquiry emails"></div>
+    <div class="sheet-head" aria-hidden="true"><span>Field</span><span>Booking-sheet value</span><span>Source span</span></div>
+    <div id="sheet" role="group" aria-label="Booking sheet row"></div>
+    <p id="span-status" class="hint" aria-live="polite"></p>
+    <p class="hint">Tap a row to scroll the email to that span. <code>start_pos</code> is inclusive and <code>end_pos</code> is exclusive, the same fields as LangExtract’s <code>CharInterval</code>. The booking-sheet words can be normalized in <code>attributes</code>. The highlight is <code>extraction_text</code>, copied from the note. Illustrative spans, not a live run.</p>
+
+    <h3>The email</h3>
+    <div class="letter-card">
+      <p><strong id="letter-from"></strong></p>
+      <p class="hint" id="letter-subject"></p>
+      <div id="letter"></div>
+    </div>
+    <ul class="legend">
+      <li><span class="swatch date" aria-hidden="true"></span> Solid color: the span this pass wrote into the row. Each field has its own color.</li>
+      <li><span class="swatch unused" aria-hidden="true"></span> Dotted underline: the words are in the email and this pass did not use them.</li>
+      <li><span class="swatch retracted" aria-hidden="true"></span> Struck through: a date the writer took back.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="examples-title">
+    <h2 id="examples-title">The worked examples behind the control</h2>
+    <p>LangExtract’s README takes a list of <code>ExampleData</code>: a short text, and extractions whose <code>extraction_text</code> is verbatim from that text. Attributes carry the normalized value. The library warns if an example paraphrases. These three notes are the fixture this page pretends was passed in. They are not inquiries.</p>
+    <div id="example-list"></div>
+  </section>
+
+  <section aria-labelledby="names-title">
+    <h2 id="names-title">The names in the library</h2>
+    <ul>
+      <li><code>extraction_class</code> is the field, such as <code>date</code> or <code>budget</code>.</li>
+      <li><code>extraction_text</code> is the exact characters from the source. The highlight is that string.</li>
+      <li><code>attributes</code> are strings hanging off the extraction, such as <code>unit: "per guest"</code>. The README uses them for context the span alone does not spell in one phrase.</li>
+      <li><code>char_interval</code> is a <code>CharInterval</code> with <code>start_pos</code> and <code>end_pos</code>. It is empty when the extraction cannot be found in the source, including when a model copies a worked example instead of the document.</li>
+      <li>Long documents are chunked. The README’s scaling call uses <code>extraction_passes</code> for another pass over the text, <code>max_char_buffer</code> for chunk size, and <code>max_workers</code> for parallel chunks. These six notes are one short chunk and one pass. This page does not simulate chunking.</li>
+      <li><code>lx.visualize</code> writes an interactive HTML file of the highlights. The email above is a small stand-in for that view, not the library’s HTML.</li>
+    </ul>
+  </section>
+
+  <section class="try" aria-labelledby="try-title">
+    <h2 id="try-title">Try it yourself</h2>
+    <p>Illustrative only. This page does not run the snippet. A cloud model needs an API key in the environment, which the README covers. A local Ollama model, also in the README, does not. Do not paste a key into source.</p>
+    <pre><code>pip install langextract</code></pre>
+    <pre><code>import langextract as lx
+import textwrap
+
+prompt = textwrap.dedent("""\
+    Extract the event type, date, guest count, budget,
+    catering or bar needs, contact name, and special requests.
+    Use exact text for extractions. Do not paraphrase.
+    Put normalized values in attributes.""")
+
+examples = [
+    lx.data.ExampleData(
+        text="Amina Shah. Wedding on July 3, 2027. 80 guests. Venue budget $6,000.",
+        extractions=[
+            lx.data.Extraction(
+                extraction_class="date",
+                extraction_text="July 3, 2027",
+                attributes={"start": "2027-07-03"},
+            ),
+        ]
+    )
+]
+
+result = lx.extract(
+    text_or_documents=email_text,
+    prompt_description=prompt,
+    examples=examples,
+    model_id="gemini-3.5-flash",
+)
+
+grounded = [e for e in result.extractions if e.char_interval]
+
+lx.io.save_annotated_documents(
+    [result], output_name="inquiries.jsonl", output_dir="."
+)
+html_content = lx.visualize("inquiries.jsonl")</code></pre>
+    <p>The model id is the one in the README quick start. Model names change, so check the README before you rely on it. For a long document the same <code>lx.extract</code> call takes <code>extraction_passes</code>, <code>max_workers</code>, and <code>max_char_buffer</code>.</p>
+    <p><a href="https://github.com/google/langextract">LangExtract on GitHub</a> · <a href="https://x.com/mdancho84/status/2131063664773877929">Source post</a></p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Foxglove Barn and the inquiries are fictional. Simulated rows, not a benchmark. No network request, no API key, no tracker. No claim here about accuracy, or about tools that cost $100K.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/mdancho84/status/2131063664773877929">Source post</a> · <a href="https://github.com/google/langextract">LangExtract</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
