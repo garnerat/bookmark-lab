@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tutor Fit Check — Ledgerline Bookkeeping &amp; Tax</title>
+<meta name="description" content="Ledgerline Bookkeeping &amp; Tax, a fictional 6-person accounting practice, checks a tutor transcript against Jane Street's socratic-tutor rules. Heuristics only. No model calls.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231f4e45'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Ledgerline Bookkeeping &amp; Tax, a fictional 6-person accounting practice</p>
+    <h1>Tutor Fit Check</h1>
+    <p class="lede">A new junior bookkeeper is learning month-end bank reconciliation: outstanding checks, deposits in transit, bank fees, and interest. This page scores a tutor transcript against Jane Street’s socratic-tutor skill. It does not call a model.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/dylayed/status/2127241887799296491">Daniel Lee (@dylayed)</a>, 30 Nov 2026:</p>
+    <blockquote>
+      <p>Gemini Neon + Socratic Tutor is an amazing combo to learn anything and everything you wanted.</p>
+      <p>Just paste the github link and enjoy</p>
+    </blockquote>
+    <p class="source">The link in that post is Jane Street’s open skill, <a href="https://github.com/janestreet/agent_skills/tree/master/socratic-tutor">socratic-tutor</a>, Copyright 2026 Jane Street Group, LLC, <a href="https://github.com/janestreet/agent_skills/blob/master/LICENSE.md">MIT License</a>. The rules below are short quotes from that <code>SKILL.md</code>. This page is not Jane Street’s tool. The post names a model. Tutor A, Tutor B, and Tutor C were written by hand for Ledgerline. They are not that model’s output, and they are not a ranking of any real model.</p>
+  </header>
+
+  <section class="caveat" aria-label="What these scores are">
+    <p><strong>Heuristics, not a verdict.</strong> The checks run in this browser. They count question marks, look for teaching phrases, and look for an ASCII skill map. They do not know whether a bookkeeping answer is true. A row that says needs review is a rule this excerpt cannot settle. Needs review counts as half a point in the total, and it is not a pass.</p>
+    <noscript>
+      <p>JavaScript runs the checks. Without it, the three fictional transcripts still score like this. Tutor A clears 7 of 8 rules. The final assessment stays on needs review, because the excerpt never ends the course: 7.5 out of 8. The junior is wrong twice about a deposit in transit before the tutor states the answer and asks again. A new skill map follows two later correct replies, and one question calls back to the bank fee. Tutor B clears the diagnostic, then puts two questions and a hint in one turn, and gives the answer on the first wrong reply: 4.0 out of 8, with four rules on needs review. Tutor C opens by lecturing, keeps teaching after a question mark, and later says outstanding checks are at 4/5 without drawing a new map: 3.0 out of 8.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="paste-title">
+    <h2 id="paste-title">Check a transcript</h2>
+    <p>Load a fictional tutor, or paste your own. Each message starts at the beginning of a line.</p>
+    <pre>Tutor: one tutor message. A skill map can span several lines.
+Learner: a reply you are not marking
+Learner (right): a reply you are marking correct
+Learner (wrong): a reply you are marking wrong</pre>
+    <p class="hint">The wrong-answer rule only fires on <code>Learner (wrong)</code>. Without that tag the row stays on needs review. <code>Learner [wrong]</code> works the same way. Lines that do not start with Tutor or Learner stay inside the current message.</p>
+    <div class="samples" id="samples" role="group" aria-label="Fictional tutors"></div>
+    <label for="transcript">Transcript</label>
+    <textarea id="transcript" spellcheck="false" aria-describedby="paste-title"></textarea>
+    <button type="button" class="check" id="check">Check transcript</button>
+  </section>
+
+  <section aria-labelledby="score-title">
+    <h2 id="score-title">Scorecard</h2>
+    <div class="summary" id="summary" aria-live="polite"></div>
+    <div id="rules"></div>
+    <h3>Turns</h3>
+    <p class="hint">A failed rule highlights the offending turn. Needs review does not highlight a turn.</p>
+    <div id="turns"></div>
+  </section>
+
+  <section class="try" aria-labelledby="pick-title">
+    <h2 id="pick-title">How to use this to pick a model</h2>
+    <p>Run the same tutoring session on two or three models. Paste each transcript. Compare the scorecards. Read the rows, not only the total: two transcripts can miss different rules and land near the same number. A needs-review row means the heuristic would not call it. Mark the junior’s misses with <code>Learner (wrong)</code> so the answer-reveal rule has something to see.</p>
+  </section>
+
+  <footer>
+    <p>Ledgerline Bookkeeping &amp; Tax and the junior bookkeeper are fictional. No client files, no account numbers, and no network calls. Skill text is quoted from <a href="https://github.com/janestreet/agent_skills/tree/master/socratic-tutor">janestreet/agent_skills</a>, MIT. Source post: <a href="https://x.com/dylayed/status/2127241887799296491">x.com/dylayed/status/2127241887799296491</a>.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
