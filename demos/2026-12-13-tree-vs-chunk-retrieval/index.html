@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tree vs Chunk Retrieval Lab — Brakeline Auto Care</title>
+<meta name="description" content="Brakeline Auto Care, a fictional independent 6-bay auto repair shop, answers warranty questions from a handbook. Fixed chunks miss the exception a table-of-contents tree walks to.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231e3a5f'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Brakeline Auto Care, a fictional independent 6-bay auto repair shop</p>
+    <h1>Tree vs Chunk Retrieval Lab</h1>
+    <p class="lede">A service advisor answers six questions from a 29-page shop policy and warranty handbook. On the left, the book is cut into fixed chunks and ranked by word overlap. On the right, a table-of-contents tree is walked to the section that decides the question. The walk is scripted. This page does not call a model.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/thisguyknowsai/status/2131691092630499435">Brady Long (@thisguyknowsai)</a>, 12 Dec 2026:</p>
+    <blockquote>
+      <p>Normal RAG chops your document up, turns it into embeddings, and hopes the closest match is the right answer.</p>
+      <p>PageIndex builds a tree of the document instead. Like a table of contents. Then the LLM reasons its way down the tree to the exact section it needs.</p>
+    </blockquote>
+    <p>The same post states 98.7% on FinanceBench, around 50% for vector RAG, and about $0.001 per page to index. <a href="https://github.com/VectifyAI/PageIndex">PageIndex</a>'s README states those same figures. This page did not measure them. The handbook below is fictional, and the tree walk was written by hand for these six questions.</p>
+  </header>
+
+  <section class="caveat" aria-label="What this page is doing">
+    <p><strong>Two different lookups.</strong> Chunk rank is a real cosine over TF-IDF vectors: term frequency is 1 + log(count), inverse document frequency is log((N+1)/(df+1)) + 1, and a light ending trim makes covered match cover. It stands in for embeddings. It is not an embedding. Common words, including not, are dropped, so the score cannot tell covered from not covered.</p>
+    <p>The tree uses the fields PageIndex shows for a node: <code>node_id</code>, <code>title</code>, <code>summary</code>, <code>start_index</code>, <code>end_index</code>, and <code>nodes</code> for the children. <code>start_index</code> and <code>end_index</code> are page numbers. Each preset walk is scripted, with one line for why that branch was taken. A live tree search would spend a model call on that choice. Typed questions do not get a scripted walk. They highlight nodes by a keyword score on the title and summary, and that score is labeled as a heuristic.</p>
+  </section>
+
+  <noscript>
+    <p>JavaScript ranks the chunks. Without it, the scripted answers are these. Customer-supplied alternator labor at 4 months is not covered: 90 days or 3000 miles, Appendix B, page 27. A fleet brake comeback at 14 months is covered for labor: 24 months or 24000 miles, Section 9, page 20. A remanufactured starter at 8 months is not a covered part: 6 months or 6000 miles, Appendix B, page 27. A diagnostic fee approved 3 days later is not waived, page 17. A warrantied alternator that was towed back is reimbursed up to $85, Appendix D, page 29. A Harbor Route invoice 10 days old does not get the 1.5 percent late fee: net 30, Appendix C, page 28. At 80-word chunks and top 3, the chunk side marks the alternator and the fleet brake job wrong, the starter, the diagnostic fee, and the late fee incomplete, and the tow right.</p>
+  </noscript>
+
+  <section aria-labelledby="ask-title">
+    <h2 id="ask-title">Ask the handbook</h2>
+    <p>Six front-desk questions. The decisive sentence is a cross-reference away from the paragraph that repeats the question's words. Or type your own. Chunk rank runs either way. A typed question does not get a scripted verdict.</p>
+    <div class="presets" id="presets" role="group" aria-label="Preset questions"></div>
+    <form id="ask">
+      <label for="question">Question</label>
+      <textarea id="question" name="question" rows="2" enterkeyhint="search" autocomplete="off"></textarea>
+      <button class="go" type="submit">Run both sides</button>
+    </form>
+    <div class="switchers">
+      <div class="sizes" role="group" aria-label="How many chunks to keep" id="k-group"></div>
+      <div class="sizes" role="group" aria-label="Chunk size in words" id="size-group"></div>
+    </div>
+    <p class="hint" id="settings-note"></p>
+    <div class="tally" id="tally" aria-live="polite"></div>
+    <div class="compare">
+      <section class="panel" aria-labelledby="chunk-title">
+        <h2 id="chunk-title">Chunk retrieval</h2>
+        <p class="hint">Fixed word windows, no overlap. Ranked by TF-IDF cosine. A stand-in for nearest embeddings.</p>
+        <div id="chunk-side"></div>
+      </section>
+      <section class="panel" aria-labelledby="tree-title">
+        <h2 id="tree-title">Tree navigation</h2>
+        <p class="hint">Scripted for the six questions. Not a live model call.</p>
+        <div id="tree-side"></div>
+      </section>
+    </div>
+    <p id="live" class="sr" aria-live="polite"></p>
+  </section>
+
+  <section class="when" aria-labelledby="when-title">
+    <h2 id="when-title">When to use which</h2>
+    <p>Use a tree for a long structured document: a contract, a manual, a filing, a policy handbook. The answer is often one section, or the exception that section names. Use vectors when you have many short, flat documents and the useful one is the one that sounds like the question.</p>
+    <p>A tree walk costs more at question time. Each branch is another model call, so the answer is slower and costs more than one vector lookup. The indexing figure in the post, about a tenth of a cent a page, is the vendor's claim for building the tree. The extra cost on this page is the reasoning per question, which this demo does not run.</p>
+  </section>
+
+  <section aria-labelledby="book-title">
+    <h2 id="book-title">The handbook</h2>
+    <p>29 pages. Parts and labor warranty, used and customer-supplied parts, diagnostic fees, fleet accounts, towing, comebacks, payment terms, and four appendices. When a section and an appendix disagree, the appendix controls.</p>
+    <div id="handbook"></div>
+  </section>
+
+  <footer>
+    <p>Brakeline Auto Care, the fleet accounts, and this handbook are fictional. No customer files, no network calls, no trackers. <a href="https://github.com/VectifyAI/PageIndex">PageIndex</a> is MIT, copyright 2025 Vectify AI. Source post: <a href="https://x.com/thisguyknowsai/status/2131691092630499435">x.com/thisguyknowsai/status/2131691092630499435</a>.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
