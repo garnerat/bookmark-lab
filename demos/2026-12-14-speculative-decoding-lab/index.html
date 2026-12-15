@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speculative Decoding Lab — Harbor &amp; Vine Law Group</title>
+<meta name="description" content="Harbor &amp; Vine Law Group, a fictional 5-attorney estate-planning and small-business law firm, keeps client documents on an office Mac. A simulated draft model helps most on templated wills.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231e3a5f'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Harbor &amp; Vine Law Group, a fictional 5-attorney estate-planning and small-business law firm</p>
+    <h1>Speculative Decoding Lab</h1>
+    <p class="lede">The firm wants a local model on a Mac in the office, so a will never leaves the building. A small draft model guesses the next few words. The big model checks that whole guess in one pass. The document is the same either way. Only the number of passes changes.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/bebuu_ai/status/2132377554426138797">Bebuu (@bebuu_ai)</a>:</p>
+    <blockquote>
+      <p>426 tok/s on Qwen4-35B-A3B on a Mac. oMLX just merged a pure-MLX update (<a href="https://github.com/jundot/omlx/pull/6203">PR #6203</a>) that slashes speculative decoding verify latency by ~80% across every Apple Silicon Mac, with zero custom Metal kernels.</p>
+    </blockquote>
+    <p>The same post gives the verify times as M4 Max 2.22 &rarr; 0.42 ms (-81%), M5 Ultra 2.20 &rarr; 0.43 ms (-80%), and M4 Pro 2.54 &rarr; 0.53 ms (-79%). End to end on an M5 Ultra, 4 concurrent requests, DFlash2: 381.2 &rarr; 426.3 tok/s (+11.8%). This page did not measure those figures. The formula below does not try to reproduce 426.3 tok/s. That number is the post&rsquo;s claim for one setup. Every tok/s this page calculates is a simulation.</p>
+    <p><a href="https://github.com/jundot/omlx/pull/6203">PR #6203</a> is merged. Its description says sampled draft verification moved from a per-request Python loop to one vectorized MLX pass, with no new Metal kernels.</p>
+  </header>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">What speculative decoding does</h2>
+    <ol class="steps">
+      <li>A small, fast draft model guesses the next k tokens.</li>
+      <li>The big model checks all k guesses in one pass, not one pass per token.</li>
+      <li>It keeps the matching prefix, throws away everything after the first miss, and writes the correct token there. If every guess matched, it also writes one extra token.</li>
+      <li>The words are the same words the big model would have written alone. Only the speed changes.</li>
+    </ol>
+    <p class="hint">Each chip is a word, a stand-in for a real model token. A real tokenizer splits some words into smaller pieces. The keep-or-fix rule is the same.</p>
+  </section>
+
+  <section class="note" aria-labelledby="clock-title">
+    <h2 id="clock-title">The clock is a simulation</h2>
+    <p>Expected tokens per big-model pass = (1 &minus; a^(k+1)) / (1 &minus; a). When every draft token matches, that is k+1. The count includes the corrected token, or the extra token when the whole draft matches.</p>
+    <p>Simulated tok/s = those tokens / (k &times; draft time + target pass time + verify overhead). Draft time is the draft-cost slider times one target pass. The target pass is fixed at 8 ms in this simulation. That 8 ms is not a measured Mac time.</p>
+    <p>Acceptance <em>a</em> is a setting, not a measurement of these paragraphs. The letter starts at 85% because templated clauses repeat. The call notes start at 40% because a client call does not follow the form.</p>
+  </section>
+
+  <section aria-labelledby="controls-title">
+    <h2 id="controls-title">Controls</h2>
+    <div class="stepper" role="group" aria-label="Draft length">
+      <button type="button" class="step" id="k-dec" aria-label="Shorter draft">Shorter</button>
+      <p id="k-value">k = 5</p>
+      <button type="button" class="step" id="k-inc" aria-label="Longer draft">Longer</button>
+    </div>
+    <div class="slider">
+      <label for="draft">Draft cost relative to the big model <output id="draft-out" for="draft">8%</output></label>
+      <input id="draft" type="range" min="2" max="40" step="1" value="8">
+    </div>
+    <div class="slider">
+      <label for="verify">Verify overhead <output id="verify-out" for="verify">2.2 ms</output></label>
+      <input id="verify" type="range" min="0" max="5" step="0.1" value="2.2">
+    </div>
+    <div class="presets" role="group" aria-label="Verify examples from the post">
+      <button type="button" class="preset" id="verify-slow" aria-pressed="true">Use ~2.2 ms, the post&rsquo;s slower example</button>
+      <button type="button" class="preset" id="verify-fast" aria-pressed="false">Use ~0.4 ms, the post&rsquo;s faster example</button>
+    </div>
+    <div id="math"></div>
+    <p id="lesson">With the post's slower verify example (2.2 ms), this simulation runs the letter at 309.9 tok/s and the email at 123.9 tok/s. At 0.4 ms those become 358.0 and 143.1. The big model alone is 125.0 tok/s. The email falls behind the big model alone at 2.2 ms and gets ahead at 0.4 ms. The 2.2 ms and 0.4 ms figures are the post's claims, used here as inputs. These tok/s numbers are the simulation, not measurements.</p>
+  </section>
+
+  <noscript>
+    <p>JavaScript plays the token animation and updates the numbers when a slider moves. The paragraph above is the default simulation. The letter below is templated. The call notes are free-form.</p>
+  </noscript>
+
+  <div class="playback" role="group" aria-label="Playback">
+    <button type="button" class="transport play" id="play" aria-pressed="false">Play</button>
+    <button type="button" class="transport" id="step">Step</button>
+    <button type="button" class="transport" id="reset">Reset</button>
+  </div>
+  <p class="hint">Playback is a teaching timer. It is not the simulated tok/s. Green is an accepted draft token. Red is the first rejection. Grey is discarded because it followed a miss. Blue is a token the big model wrote.</p>
+  <ul class="key">
+    <li><span class="swatch accepted"></span>Accepted draft</li>
+    <li><span class="swatch rejected"></span>Rejected</li>
+    <li><span class="swatch discarded"></span>Discarded</li>
+    <li><span class="swatch written"></span>Written by the big model</li>
+    <li><span class="swatch proposed"></span>Proposed, not checked yet</li>
+  </ul>
+
+  <div class="compare">
+    <section class="panel" aria-labelledby="letter-title">
+      <h2 id="letter-title">Engagement letter and will clause</h2>
+      <p>Templated. The same clauses show up in every engagement, so more of the draft survives.</p>
+      <p class="sample">Harbor &amp; Vine Law Group will represent you in this estate planning matter. We will prepare a will and a revocable living trust. Our flat fee is four thousand dollars for two drafts and one signing meeting. I give the rest of my estate to the trustee of the Harbor Family Trust. If that trust does not exist when I die, I give the rest to my named heirs in equal shares.</p>
+      <div class="slider">
+        <label for="letter-a">Acceptance rate <output id="letter-a-out" for="letter-a">85%</output></label>
+        <input id="letter-a" type="range" min="0" max="100" step="1" value="85">
+      </div>
+      <div id="letter-stage"></div>
+    </section>
+    <section class="panel" aria-labelledby="email-title">
+      <h2 id="email-title">Client call notes</h2>
+      <p>Free-form. A client call does not follow the form, so the first miss comes sooner and the speedup shrinks.</p>
+      <p class="sample">Mara Ellison called about her uncle's bakery on Peel Street, not the March will. She wants the building to go to her cousin Nia only if Nia keeps the Saturday bread class. The uncle may have sold a boat in August. Mara asked if a napkin note could be a will. Phone her Thursday after three, and do not write to Nia yet.</p>
+      <div class="slider">
+        <label for="email-a">Acceptance rate <output id="email-a-out" for="email-a">40%</output></label>
+        <input id="email-a" type="range" min="0" max="100" step="1" value="40">
+      </div>
+      <div id="email-stage"></div>
+    </section>
+  </div>
+  <p id="live" class="sr" aria-live="polite"></p>
+
+  <section class="try" aria-labelledby="mac-title">
+    <h2 id="mac-title">Try it on your Mac</h2>
+    <p>Harbor &amp; Vine would run the model on the office Mac with <a href="https://github.com/jundot/omlx">oMLX</a>. Read the <a href="https://github.com/jundot/omlx/blob/main/README.md">oMLX README</a> for how to enable speculative decoding. This page does not list command flags.</p>
+  </section>
+
+  <footer>
+    <p>Harbor &amp; Vine Law Group, Mara Ellison, Nia, Peel Street, and the Harbor Family Trust are fictional. No client files, no network calls, no trackers. Speed figures in the sliders are a simulation. The M4, M5, and 426.3 tok/s figures are the post&rsquo;s claims. Source post: <a href="https://x.com/bebuu_ai/status/2132377554426138797">x.com/bebuu_ai/status/2132377554426138797</a>. oMLX: <a href="https://github.com/jundot/omlx">github.com/jundot/omlx</a>.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
