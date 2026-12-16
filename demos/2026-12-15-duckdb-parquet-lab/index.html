@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DuckDB Parquet Lab — Copper Kettle Kitchen</title>
+<meta name="description" content="Copper Kettle Kitchen, a fictional 3-location restaurant group, writes a year of example checks to Parquet in the browser and queries them with DuckDB-WASM.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%238a3e24'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Copper Kettle Kitchen, a fictional 3-location restaurant group</p>
+    <h1>DuckDB Parquet Lab</h1>
+    <p class="lede">Three dining rooms, a year of checks, and an in-process SQL engine. The files stay in this tab. A warehouse cluster is a lot of machine for that question.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/JeremyCMorgan/status/2131811920172744844">@JeremyCMorgan</a>:</p>
+    <blockquote>
+      <p>Atlan replaced Spark with in-process DuckDB in Python workers reading Parquet and Iceberg straight from S3, then swapped StarRocks for a DuckDB service on ephemeral compute. About 40% cost cut on the second move. Early builds segfaulted, and they say so.</p>
+    </blockquote>
+    <p>The write-up is <a href="https://duckdb.org/2026/12/01/atlan-metadata-platform-duckdb.html">How Atlan Moved Its Data Platform from Spark and StarRocks to DuckDB on S3</a> (1 Dec 2026). The 40% figure is the StarRocks replacement. The write-up does not give a percent for the Spark move.</p>
+  </header>
+
+  <section aria-labelledby="rooms-title">
+    <h2 id="rooms-title">The three dining rooms</h2>
+    <ul class="rooms">
+      <li><strong>Maple Street</strong>, a brunch café. Morning through mid-afternoon.</li>
+      <li><strong>Verde Room</strong>, a taqueria. Lunch and dinner, later on Friday and Saturday.</li>
+      <li><strong>Night Oven</strong>, a pizza spot. Dinner, and open past midnight on Friday and Saturday.</li>
+    </ul>
+    <p class="hint">Every check, price, and party size is example data, generated in the browser. Copper Kettle Kitchen is not a real restaurant.</p>
+  </section>
+
+  <section aria-labelledby="write-title">
+    <h2 id="write-title">1. Write the year to Parquet</h2>
+    <p>DuckDB-WASM loads from jsDelivr, then <code>COPY … TO 'pos' (FORMAT PARQUET, PARTITION_BY (location, month))</code> writes one folder per dining room per month. <code>location</code> and <code>month</code> live in the folder names. The file itself does not repeat them.</p>
+    <p id="engine" role="status">Loading DuckDB-WASM from jsDelivr.</p>
+    <p><button type="button" id="generate" disabled>Generate example year</button></p>
+    <p id="status" role="status"></p>
+    <div id="stats" hidden>
+      <div class="stats">
+        <div class="stat"><b id="stat-rows"></b><span>example line items</span></div>
+        <div class="stat"><b id="stat-files"></b><span>Parquet files</span></div>
+        <div class="stat"><b id="stat-parquet"></b><span>Parquet, total</span></div>
+        <div class="stat"><b id="stat-csv"></b><span>same rows as CSV</span></div>
+      </div>
+      <p id="stat-note"></p>
+      <details>
+        <summary>File list</summary>
+        <ul class="files" id="file-list"></ul>
+      </details>
+    </div>
+  </section>
+
+  <section aria-labelledby="ask-title">
+    <h2 id="ask-title">2. Ask the dining rooms</h2>
+    <p>Each button fills the box with a real query. It reads <code>read_parquet('pos/**/*.parquet', hive_partitioning = true)</code>, so <code>location</code> and <code>month</code> come back from the folders. Folder names are <code>maple</code>, <code>verde</code>, and <code>oven</code>. The presets rename them.</p>
+    <div class="presets" id="presets" role="group" aria-label="Preset questions"></div>
+    <label for="sql">SQL, editable</label>
+    <textarea id="sql" spellcheck="false" wrap="off" aria-describedby="sql-hint"></textarea>
+    <p id="sql-hint" class="hint">Edit anything. The Run button sends this text to DuckDB in the tab.</p>
+    <p><button type="button" id="run">Run query</button></p>
+    <p id="result-title"></p>
+    <p id="timing" role="status"></p>
+    <p id="query-error" class="error" hidden></p>
+    <div id="chart"></div>
+    <div class="table-wrap" id="table-wrap"></div>
+  </section>
+
+  <section aria-labelledby="atlan-title">
+    <h2 id="atlan-title">What Atlan did</h2>
+    <p>Atlan’s write-up is about a metadata platform, the context layer its customers’ data teams and AI agents query. On a typical day that platform processes hundreds of millions of rows. On the busiest days, billions. This page borrows the shape of the work: Parquet files, SQL in the process that already has the job, no cluster to keep up. The volumes are not comparable, and the checks here are fiction.</p>
+    <p>Until 2024 the pipelines ran on Apache Spark with Delta Lake. Lineage meant ingesting query history from customers’ warehouses. Costs grew with every customer, and pipelines failed with out-of-memory errors.</p>
+    <p>The pipelines now run DuckDB in-process, inside the Python workers Atlan already ran on Kubernetes pods and Temporal workflows. A worker reads the Parquet files it needs from S3, and Iceberg tables there too, runs the query locally, and writes results back to object storage. There is no cluster to size and no coordinator to keep running. Mustafa Khan, who led the migration, said: “It almost seemed too good to be true: in-process, zero external dependencies, lightweight, and super fast.” The write-up says those pipelines are faster than the Spark versions and cost far less. It does not give a percentage for that move.</p>
+    <p>The early builds crashed with segmentation faults. The team filed issues in 2024, and some of those led to improvements in DuckDB’s Parquet reader. The write-up says so.</p>
+    <p>DuckDB then became the default for work that reads or writes S3. They wanted one engine for processing and serving, and an isolated instance per tenant. In October they shut down the StarRocks clusters. An in-house DuckDB service on ephemeral compute now reads and writes object storage directly. Costs on that move fell by about 40%.</p>
+    <p>The same write-up says Atlan is replacing ClickHouse for trace storage, writing from DuckDB straight to object storage, and that the new AI registry uses DuckDB with Apache Iceberg on S3. This demo stops at Parquet in one browser tab. It does not open Iceberg, S3, or a second process.</p>
+    <h3 id="fit-title">When DuckDB is the wrong tool</h3>
+    <ul>
+      <li>Many writers committing to the same tables at once. DuckDB is built around one process writing its own files.</li>
+      <li>Lots of concurrent clients sharing one database. That is a different job than a worker scanning the files it was handed.</li>
+    </ul>
+    <p>Atlan’s serving replacement is an isolated DuckDB instance per tenant, on compute that can go away, with the durable copy in object storage. A year of checks for three dining rooms fits in a tab. Atlan’s busy day is billions of rows, on workers sized for that.</p>
+    <p><a href="https://x.com/JeremyCMorgan/status/2131811920172744844">Source post</a> · <a href="https://duckdb.org/2026/12/01/atlan-metadata-platform-duckdb.html">DuckDB write-up</a></p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Copper Kettle Kitchen, the menus, and the checks are fictional. The only network call is DuckDB-WASM from jsDelivr.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/JeremyCMorgan/status/2131811920172744844">Source post</a> · <a href="https://duckdb.org/2026/12/01/atlan-metadata-platform-duckdb.html">Write-up</a></p>
+  </footer>
+</main>
+<noscript>
+  <p>JavaScript runs DuckDB in the browser. Without it, the page cannot write Parquet or answer the questions.</p>
+</noscript>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
