@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Decision Layer Lab — Maplewood Family Dental</title>
+<meta name="description" content="Maplewood Family Dental, a fictional 3-dentist office, routes patient messages, checks agent actions, and ranks tickets with an in-browser stand-in for a decision model.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f6a52'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Maplewood Family Dental, a fictional 3-dentist general dental office</p>
+    <h1>Decision Layer Lab</h1>
+    <p class="lede">The front desk does not need a paragraph. An agent hands a small decision model a fixed list of options and gets a probability for each one, in one pass. A threshold then acts, or asks a person.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/NVIDIAAI/status/2132869189526512018">@NVIDIAAI</a>:</p>
+    <blockquote>
+      <p>Introducing NVIDIA Nemotron 3.5 Decision, an open 8B model for the decisions inside your agents. Route requests, check actions and prioritize tickets. Get probabilities for your supplied options in one pass.</p>
+    </blockquote>
+    <p>NVIDIA’s <a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/">technical blog</a> (15 Dec 2026) describes that call as a state (the evidence), a question, and the options. The model reads them once and returns a probability for every option, without generating text. The <a href="https://build.nvidia.com/nvidia/nemotron-3.5-decision-8b/modelcard">model card</a> says the application applies the threshold and enforces allow, block, or a human review. The three desks below are the three jobs in the post. The messages are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="This page is a stand-in">
+    <p><strong>Tiny in-browser stand-in, not Nemotron.</strong> Nothing leaves this tab. The bars count words in the labeled examples shipped in this folder, then turn those scores into a probability for each option currently in the list. The JSON further down is only the shape of a call to a real decision model. It is labeled illustrative. This page does not send it.</p>
+    <noscript>
+      <p>JavaScript runs that scorer. Without it, the page cannot update the probabilities. The pattern is the same either way: a fixed list of options, one probability each, and a threshold that acts or asks the front desk.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="why-title">
+    <h2 id="why-title">Why this matters</h2>
+    <p>A generative model writes a paragraph. Someone still has to turn that paragraph into a desk, a yes, or a place in line. A decision model returns a probability for each option you already listed, in one pass. That is cheaper and faster than generating text. The number is something the office can threshold, log, and later compare with what the front desk actually did.</p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Decision desks">
+    <button type="button" id="tab-route" role="tab" aria-controls="panel-route" aria-selected="true">Route a message</button>
+    <button type="button" id="tab-action" role="tab" aria-controls="panel-action" aria-selected="false">Check an action</button>
+    <button type="button" id="tab-queue" role="tab" aria-controls="panel-queue" aria-selected="false">Prioritize tickets</button>
+  </div>
+
+  <section id="panel-route" role="tabpanel" aria-labelledby="tab-route">
+    <h2>Route a portal message</h2>
+    <p>Six desks to start. Edit the list: rename a label, remove one, or add one. The probabilities are always over the options that are here now. At or above the line, the message auto-routes. Under the line, it goes to the front desk.</p>
+    <p class="hint">“Two questions at once” sits just under the default line. Nudge the slider down and it auto-routes to whichever desk is barely ahead, bill and all.</p>
+    <div class="samples" id="route-samples" role="group" aria-label="Sample portal messages"></div>
+    <label for="route-text">Patient message</label>
+    <textarea id="route-text" rows="5" spellcheck="true" autocomplete="off"></textarea>
+    <h3>Options</h3>
+    <ul class="options" id="route-options"></ul>
+    <div class="row-actions">
+      <button type="button" id="add-option">Add an option</button>
+      <button type="button" id="reset-options">Reset the list</button>
+    </div>
+    <label for="route-threshold">Auto-route at or above <output id="route-threshold-out" for="route-threshold">65%</output></label>
+    <input id="route-threshold" type="range" min="0.30" max="0.99" step="0.01" value="0.65" aria-describedby="route-threshold-hint">
+    <p id="route-threshold-hint" class="hint">Under the line, a person reads it. The line is office policy. It is not part of the scorer.</p>
+    <p id="route-outcome" class="outcome" role="status"></p>
+    <div id="route-bars"></div>
+    <p id="route-sum" class="hint"></p>
+    <div id="route-words" class="words"></div>
+    <h3>A line for the ledger</h3>
+    <p class="hint">Same decision, as a record you could grade later against what the desk actually did.</p>
+    <pre id="route-log" class="log"></pre>
+  </section>
+
+  <section id="panel-action" role="tabpanel" aria-labelledby="tab-action" hidden>
+    <h2>Check a proposed action</h2>
+    <p>The agent has drafted a next step. The stand-in scores three outcomes: Allow, Needs approval, and Block. Allow goes out on its own only when Allow leads and clears the line.</p>
+    <p>Risky actions use a stricter line: the slider plus 0.15, and never above 95%. The risky list is in this page, not in the scorer: refund, copay, a dollar amount, x-ray, sharing, treatment plan, a public whitening offer, a balance change, delete, erase, antibiotic, prescribe, medication, diagnose.</p>
+    <p>Block stands when Block is the leader and at least 40%. Under that, a person decides instead of an automatic block.</p>
+    <div class="samples" id="action-samples" role="group" aria-label="Sample agent actions"></div>
+    <label for="action-text">Proposed action</label>
+    <textarea id="action-text" rows="4" spellcheck="true" autocomplete="off"></textarea>
+    <label for="action-threshold">Allow a routine action at or above <output id="action-threshold-out" for="action-threshold">55%</output></label>
+    <input id="action-threshold" type="range" min="0.40" max="0.90" step="0.01" value="0.55" aria-describedby="action-threshold-hint">
+    <p id="action-threshold-hint" class="hint">“Reminder plus x-rays” clears the routine line and misses the stricter one.</p>
+    <p id="action-risk" class="hint"></p>
+    <p id="action-outcome" class="outcome" role="status"></p>
+    <div id="action-bars"></div>
+    <p id="action-sum" class="hint"></p>
+    <div id="action-words" class="words"></div>
+    <h3>A line for the ledger</h3>
+    <pre id="action-log" class="log"></pre>
+  </section>
+
+  <section id="panel-queue" role="tabpanel" aria-labelledby="tab-queue" hidden>
+    <h2>Prioritize the ticket queue</h2>
+    <p>Eight made-up tickets. Same stand-in, same six desks. The sort key is only P(urgent). A cleaning that is obviously a reschedule can be nearly certain and still sit at the bottom of this list.</p>
+    <p class="hint">Drag the line up. The fever-after-an-extraction note drops back to the desk before the swollen cheek does.</p>
+    <label for="queue-threshold">Page the on-call dentist when P(urgent) is at least <output id="queue-threshold-out" for="queue-threshold">50%</output></label>
+    <input id="queue-threshold" type="range" min="0.10" max="0.95" step="0.01" value="0.50">
+    <p id="queue-summary" class="outcome" role="status"></p>
+    <div id="queue-list"></div>
+  </section>
+
+  <section aria-labelledby="call-title">
+    <h2 id="call-title">What the same call looks like</h2>
+    <p>NVIDIA’s <a href="https://build.nvidia.com/nvidia/nemotron-3.5-decision-8b/modelcard">model card</a> documents <code>POST https://integrate.api.nvidia.com/v1/systemone</code> with <code>model</code>, a text <code>state</code>, and named <code>questions</code>. A <code>choice</code> question returns the selected option, a probability per option, and a confidence. The card says confidence is how concentrated those probabilities are, not a calibrated chance of being right. The client sets the threshold. The hosted API also has yes/no and rubric-score questions. These three desks are choice questions.</p>
+    <h3>Request, from this tab</h3>
+    <p class="hint">Built from the message and options above. This page does not send it.</p>
+    <pre id="request-json" class="log"></pre>
+    <h3>Response, illustrative</h3>
+    <p class="hint">A sketch of that response shape for one sample. These numbers are not from Nemotron, and they are not the bars above.</p>
+    <pre id="response-json" class="log"></pre>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this stand-in scores</h2>
+    <pre class="formula">score(option) = Σ log(1 + times that word appears in the option's examples)
+probability = softmax(score / 2)</pre>
+    <p>Each distinct word in the message votes once. A word in the option’s label counts as 4 when no example contains it, so a label you add is not stuck at zero. “x-ray”, “x-rays”, and “radiograph” fold to xray. “co-pay” folds to copay. Dividing by 2 keeps a clear message below 100%, which leaves the slider something to cross. That 2 is a constant in <a href="./model.js">model.js</a>, not a learned weight.</p>
+    <p>The labeled rows are in <a href="./examples.js">examples.js</a>: <span id="route-count"></span> portal messages and <span id="action-count"></span> proposed actions. Counts are how many examples of that option contain the word, not how many times it is repeated inside one example.</p>
+    <details>
+      <summary>Route examples</summary>
+      <div id="route-example-list"></div>
+    </details>
+    <details>
+      <summary>Action examples</summary>
+      <div id="action-example-list"></div>
+    </details>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Maplewood Family Dental, the portal messages, the tickets, and the agent actions are fictional. No patient here is a real person. The stand-in is not NVIDIA Nemotron 3.5 Decision.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/NVIDIAAI/status/2132869189526512018">Source post</a> · <a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/">NVIDIA blog</a> · <a href="https://build.nvidia.com/nvidia/nemotron-3.5-decision-8b/modelcard">Model card</a></p>
+  </footer>
+</main>
+<script src="./examples.js"></script>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
