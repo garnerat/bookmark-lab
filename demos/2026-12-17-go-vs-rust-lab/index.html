@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Go vs Rust Lab — ParcelPulse</title>
+<meta name="description" content="ParcelPulse, a fictional 10-person e-commerce shipping and order-tracking SaaS startup, compares Go and Rust on network fan-out, p99, data races, and AI-written parsers.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231d4e89'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">ParcelPulse, a fictional 10-person e-commerce shipping and order-tracking SaaS startup</p>
+    <h1>Go vs Rust Lab</h1>
+    <p class="lede">Ten people ship tracking codes, carrier webhooks, and a support agent that calls an LLM plus three MCP tools. Go and Rust both compile to native code. The split is what the compiler puts in the binary, when memory is freed, and whether a data race is a compile error.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/PlanetScale/status/2133264227485823314">@PlanetScale</a>:</p>
+    <blockquote>
+      <p>Use Rust when you need strict p99 latency or have tight RAM limits. It's perfect for heavy CPU workloads or when you need to embed it inside a C program like Postgres. Use Go for network services, APIs, CLIs, proxies, and distributed systems.</p>
+    </blockquote>
+    <p>That is the close of PlanetScale's <a href="https://planetscale.com/blog/go-vs-rust">Go vs Rust: What happens under the hood</a> (Ahmed Darwich, 16 Dec 2026). The three desks below are ParcelPulse's version of those cases. The company, the tracking codes, and the millisecond bars are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Illustrative model">
+    <p><strong>Illustrative model grounded in PlanetScale's article, not a live benchmark.</strong> Nothing leaves this tab. The bars use round factors from the article's mechanisms: Go's heap grows to about 2× live data, a goroutine starts near 2 KB, Rust has no garbage collector, and <code>fork()</code> copies one thread. They are not timings from ParcelPulse, PlanetScale, Anthropic, or Discord.</p>
+    <noscript>
+      <p>JavaScript runs the sliders. Without it, the three cases still read the same way. Pick Go when the CPU is waiting on network I/O. Pick Rust when p99 and RAM are tight, when the work is heavy CPU, or when the code has to live inside Postgres. Go compiles a data race; <code>go test -race</code> catches it only if a test hits that path. Rust's borrow checker rejects the race before a binary exists. Raw machine code has no such checker and is tied to one CPU.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="why-title">
+    <h2 id="why-title">Why this matters</h2>
+    <p>Both languages are compiled and statically typed, so a field read can be one machine instruction. Rust's compiler, <code>rustc</code>, checks ownership and then hands the code to LLVM. Go's compiler, <code>cmd/compile</code>, skips those heavier passes so builds stay fast, and it links in a runtime that collects garbage and schedules goroutines. In the article's Laravel Cloud note, a cold Go build was 1 minute 4 seconds and a cold Rust build was 3 minutes 1 second.</p>
+    <p>PlanetScale runs both. Neki and Vitess are Go. TIN, the Postgres full-text search extension, and its open-source counterpart Lead are Rust. A goroutine starts around 2 KB of stack. A Rust OS thread defaults to 2 MB, so a huge connection count on the Rust side wants an async runtime. The gateway column below uses a few hundred bytes per Rust task as a stand-in for that runtime.</p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Lab sections">
+    <button type="button" id="tab-budget" role="tab" aria-controls="panel-budget" aria-selected="true">Time budget</button>
+    <button type="button" id="tab-race" role="tab" aria-controls="panel-race" aria-selected="false">Data races</button>
+    <button type="button" id="tab-ai" role="tab" aria-controls="panel-ai" aria-selected="false">AI-written code</button>
+  </div>
+
+  <section id="panel-budget" role="tabpanel" aria-labelledby="tab-budget">
+    <h2>Workload time budget</h2>
+    <p>Three ParcelPulse workloads. The sliders edit the numbers. The workload type stays until you pick another preset, because a webhook table and a Postgres extension do not free memory the same way.</p>
+    <div class="samples presets" id="presets" role="group" aria-label="Workload presets">
+      <button type="button" data-preset="orchestrator" aria-pressed="true">Support Agent Orchestrator</button>
+      <button type="button" data-preset="gateway" aria-pressed="false">High-Volume Webhook &amp; SSE Gateway</button>
+      <button type="button" data-preset="extension" aria-pressed="false">Embedded Postgres Tracking-Code Extension</button>
+    </div>
+    <p id="preset-blurb"></p>
+    <p id="preset-edited" class="hint"></p>
+    <p id="verdict-pin" class="pin go">Pick Go</p>
+
+    <label for="concurrent">Concurrent requests <output id="concurrent-out" for="concurrent">40</output></label>
+    <input id="concurrent" type="range" min="0" max="1000" step="1" value="348" aria-describedby="concurrent-hint">
+    <p id="concurrent-hint" class="hint">The slider is exponential so 40 agents and 20,000 webhooks are both reachable.</p>
+
+    <label for="network">Network / LLM + MCP wait, milliseconds <output id="network-out" for="network">1800</output></label>
+    <input id="network" type="range" min="0" max="3000" step="1" value="1800" aria-describedby="network-hint">
+    <p id="network-hint" class="hint">This is the overlapped wait, the slowest call, once the fan-out is in flight.</p>
+
+    <label for="cpu">CPU parse / work, milliseconds <output id="cpu-out" for="cpu">40</output></label>
+    <input id="cpu" type="range" min="0" max="200" step="0.1" value="40">
+
+    <label for="ram">RAM limit, MB <output id="ram-out" for="ram">512</output></label>
+    <input id="ram" type="range" min="64" max="2048" step="16" value="512">
+
+    <h3>p99, stacked</h3>
+    <ul class="legend">
+      <li><span class="swatch net"></span>Network wait</li>
+      <li><span class="swatch cpu"></span>CPU work</li>
+      <li><span class="swatch gc"></span>GC pause</li>
+      <li><span class="swatch boundary"></span>c-shared boundary</li>
+    </ul>
+    <div class="pair">
+      <div id="bar-go"></div>
+      <div id="bar-rust"></div>
+    </div>
+    <p class="hint">Illustrative model grounded in PlanetScale's article, not a live benchmark. Bar length is p99 on a shared scale. Go's CPU slice uses a 1.25× stand-in for skipping LLVM's heavier passes. Rust's GC pause is 0.</p>
+
+    <div class="stats" id="stats"></div>
+    <p id="verdict" class="outcome go" role="status"></p>
+    <p id="fanout"></p>
+    <p id="embed-note"></p>
+    <p id="gc-note" class="hint"></p>
+  </section>
+
+  <section id="panel-race" role="tabpanel" aria-labelledby="tab-race" hidden>
+    <h2>Data race lab</h2>
+    <p>Two ParcelPulse workers share <code>shipmentCache</code> and a <code>tracked</code> counter. Worker A stores <code>PP-1042 → in_transit</code> and increments. Worker B reads the map and increments. A data race is two accesses to the same memory at once, at least one of them a write, with no coordination.</p>
+    <div class="modes" role="group" aria-label="Language mode">
+      <button type="button" data-mode="go" aria-pressed="true">Go (default build)</button>
+      <button type="button" data-mode="go-race" aria-pressed="false">Go (<code>go test -race</code>)</button>
+      <button type="button" data-mode="go-mutex" aria-pressed="false">Go (fixed with <code>sync.Mutex</code> / channel)</button>
+      <button type="button" data-mode="rust" aria-pressed="false">Rust (<code>rustc</code> borrow checker)</button>
+    </div>
+    <div class="path" id="race-path" hidden>
+      <button type="button" id="path-concurrent" aria-pressed="true">Test hits concurrent path</button>
+      <button type="button" id="path-happy" aria-pressed="false">Test only runs single-threaded happy path</button>
+    </div>
+    <p id="race-banner" class="outcome" role="status"></p>
+    <pre id="race-code" class="log"></pre>
+    <div class="row-actions">
+      <button type="button" id="run-race">Run 10 interleavings</button>
+      <button type="button" id="step-race">Step</button>
+    </div>
+    <p id="race-summary" class="hint"></p>
+    <div class="workers">
+      <article class="worker" id="worker-a">
+        <h3>Worker A</h3>
+        <p id="worker-a-op">Waiting.</p>
+      </article>
+      <article class="worker" id="worker-b">
+        <h3>Worker B</h3>
+        <p id="worker-b-op">Waiting.</p>
+      </article>
+    </div>
+    <div class="shared">
+      <h3>Shared state</h3>
+      <p>tracked <span class="counter" id="race-counter">0</span></p>
+      <p>shipmentCache["PP-1042"] <strong id="race-cache">empty</strong></p>
+      <p id="race-seen" class="hint"></p>
+    </div>
+    <p id="step-note"></p>
+    <ol id="race-log" class="race-log"></ol>
+  </section>
+
+  <section id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
+    <h2>Why Rust instead of raw machine code</h2>
+    <p>An AI wrote ParcelPulse a shipping-rate parser. The same three bugs, injected below, meet three different toolchains. Assembly has no verifier. Go is memory-safe and portable, and it still compiles a race. Rust's compiler is a deterministic check on the model's output, and LLVM emits the machine code for each CPU.</p>
+    <div class="bugs" role="group" aria-label="Injected bugs">
+      <button type="button" data-bug="dangling" aria-pressed="false">Dangling reference / use-after-free</button>
+      <button type="button" data-bug="race" aria-pressed="false">Unsynchronized cross-thread write</button>
+      <button type="button" data-bug="oob" aria-pressed="false">Out-of-bounds buffer read</button>
+    </div>
+    <p id="bug-injected" class="hint"></p>
+    <div class="langs" id="bug-cards"></div>
+    <h3>What the model wrote</h3>
+    <p class="hint">Short sketches of the injected bugs. The clean parser just reads a 4-byte rate from a carrier payload.</p>
+    <pre id="bug-sketch" class="log"></pre>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this model is wired</h2>
+    <pre class="formula">p99 = network wait + CPU work + GC pause + c-shared boundary
+Go CPU = slider × 1.25
+Go heap ≈ 2 × live data, plus 2 KB × goroutines
+Rust CPU = slider, Rust GC pause = 0, Rust heap ≈ live data
+Rust task stack ≈ 0.4 KB (a few hundred bytes)</pre>
+    <p>The 1.25× is a round stand-in so a CPU-heavy slider shows the cost of skipping LLVM's heavier passes. It is not the Laravel requests-per-second ratio (Go 1,294, Rust 1,774, PHP 97 in that benchmark). The 2× heap is the article's description of GOGC's default. The stop-the-world piece of the GC pause is capped under 1 ms. The rest of a large tail is mark assist on a big live set.</p>
+    <p>Anthropic moved its Messages API from Python to Rust and reported about 70% less CPU per request and over 80% less memory per request. That baseline is Python, so those percentages are not the Go-versus-Rust gap on the gateway. Discord described a large Go cache whose latency spiked on a forced collection about every two minutes. The webhook preset is a ParcelPulse-sized version of a large live set, not a replay of either trace.</p>
+    <p>On the Postgres preset, Go is marked unfit because <code>fork()</code> leaves the runtime's other threads behind. <code>-buildmode=c-shared</code> still boots the runtime inside the host. The boundary milliseconds on that bar are illustrative. The article says the crossing is expensive and does not publish a timing. Rust's side is a bare library, which is the pattern behind pgrx.</p>
+    <details>
+      <summary>Data race schedules</summary>
+      <p>Ten fixed interleavings. Some run worker A to completion before B, and <code>tracked</code> ends at 2. Some let both workers read the counter before either stores, so one increment is lost. Some overlap a map write with a map read, which Go reports as <code>fatal error: concurrent map read and map write</code>. <code>sync.Mutex</code> forces every schedule into A-then-B. A channel that owns the cache is the same idea: one goroutine touches the map. <code>go test -race</code> reports the race only when the test starts both workers together. A happy path that joins A before starting B stays green.</p>
+      <p>Rust refuses the same share. <code>error[E0499]: cannot borrow shipment_cache as mutable more than once at a time</code>. The rule is one <code>&amp;mut</code> or many <code>&amp;</code>, and a cross-thread share needs <code>Arc&lt;Mutex&lt;T&gt;&gt;</code>.</p>
+    </details>
+    <details>
+      <summary>The three AI bugs</summary>
+      <p>A dangling return is the article's <code>leaves</code> example, retold for a rate buffer. Go moves it to the heap. Rust emits <code>error[E0515]: cannot return reference to local variable</code>. Assembly assembles the load.</p>
+      <p>An unsynchronized surcharge write is the same race as the second tab. Out-of-bounds is a 4-byte carrier payload read at index 8. Assembly can return the neighbor byte. Go panics with index out of range. Safe Rust inserts a bounds check: a dynamic length still compiles, and a short buffer panics or comes back as <code>None</code> instead of a silent surcharge.</p>
+      <p>Portability: x86_64 machine code does not run on Apple Silicon ARM64. Go and Rust rebuild the same checked source for both. LLVM is what emits Rust's native code after <code>rustc</code> accepts it. <code>cargo check</code> runs the checks and skips LLVM, which is why it finishes sooner than a full build.</p>
+    </details>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. ParcelPulse, the tracking codes, the workers, and the rate parser are fictional. No customer, shipment, or payment here is real. The bars are not PlanetScale's production numbers, and they are not a Go or Rust benchmark suite.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/PlanetScale/status/2133264227485823314">Source post</a> · <a href="https://planetscale.com/blog/go-vs-rust">PlanetScale article</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
