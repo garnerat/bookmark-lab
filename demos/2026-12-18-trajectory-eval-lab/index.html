@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trajectory Eval Lab — Cedar &amp; Bloom Salon</title>
+<meta name="description" content="Cedar &amp; Bloom Salon, a fictional 8-chair hair salon and spa, runs a deterministic in-browser simulation of LangChain raven-1: project a long agent trajectory, answer eval questions, and jump to JSONPath evidence.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%238b3a4a'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Cedar &amp; Bloom Salon, a fictional 8-chair hair salon and spa</p>
+    <h1>Trajectory Eval Lab</h1>
+    <p class="lede">The booking, refund, and SMS agent leaves long sessions full of chair grids, retail catalogs, and CRM dumps. A cheap first pass can keep the few chunks that answer the eval questions. A second pass reads only that projection and points back to the original tool call.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/LangChain/status/2133256913634709806">@LangChain</a>:</p>
+    <blockquote>
+      <p>Agent trajectories now run to millions of tokens. Here's how we built raven-1 to evaluate them so you can eval every agent run cheaply and accurately.</p>
+      <p>A projection model reads the full trajectory and scores every 128-token chunk against your questions. A decision model reads only the top chunks and answers all your questions in one pass. Evidence maps back to the exact message or tool call via JSONPath.</p>
+    </blockquote>
+    <p>LangChain’s technical post, <a href="https://www.langchain.com/blog/how-we-built-raven-1-million-token-trajectories">How we built raven-1 to evaluate million-token agent trajectories</a> (Nick Hollon and Eugene Yurtsev, 16 Dec 2026), describes a 70M-parameter projection model, a pruned mixture-of-experts decision model with a shared KV cache, and evidence objects of the form <code>{ text, sources: [{ path, start, end }] }</code>. The salon, the clients, and every tool payload on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Deterministic simulation">
+    <p><strong>Deterministic in-browser simulation of the raven-1 architecture, not raven-1.</strong> Nothing leaves this tab. There is no backend and no API key. Chunk scores are keyword ranks written for these three salon sessions. Token counts are a simple word-and-punctuation split, standing in for a model tokenizer. The published scores and prices below are LangChain’s internal benchmark figures, not measurements from Cedar &amp; Bloom.</p>
+    <noscript>
+      <p>JavaScript runs the projection, the truncation toggle, the evidence jumps, and the cost sliders. Without it, the lesson is the same: a long salon trajectory hides the useful tool call in the middle, and a head-and-tail cut can drop it.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="why-title">
+    <h2 id="why-title">Why this matters</h2>
+    <p>An agent trajectory is the ordered list of user messages, model replies, tool calls, and tool results. Production sessions run long because tools return whole schedules and catalogs. Truncating to the start and the end can drop a wrong <code>client_id</code> or a buried 502. Sampling 1% of traces with a frontier judge misses the rest. LangChain reports raven-1 at 77.3 on its internal benchmark, about 90% of Opus 5.5’s 85.3, at about $1.14 per 1,000 trajectories versus $497 — roughly 450× cheaper, which is what makes 100% monitoring plausible.</p>
+  </section>
+
+  <section aria-labelledby="pipeline-title">
+    <h2 id="pipeline-title">Two-stage pipeline</h2>
+    <ol class="steps">
+      <li><strong>Stage 1 — Projection Model (70M params, 128-token chunks).</strong> The stand-in reads the full trajectory in 128-token chunks, scores each chunk against the selected evaluation questions, and packs the highest-ranked chunks in chronological order up to the token budget. Huge noisy tool outputs drop. Signal stays.</li>
+      <li><strong>Stage 2 — Decision Model (single-pass MoE, shared KV cache).</strong> The stand-in reads only the compressed projection once and answers every selected question together. Each answer can carry JSONPath <code>Evidence</code> pointers that map back to exact substrings in the original uncompressed trajectory.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="session-title">
+    <h2 id="session-title">Pick a salon session</h2>
+    <p>Three fictional Cedar &amp; Bloom trajectories. Each one hides the diagnostic moment among noisy tool payloads.</p>
+    <div class="samples" id="scenarios" role="group" aria-label="Salon trajectories"></div>
+    <p id="scenario-blurb"></p>
+  </section>
+
+  <section aria-labelledby="questions-title">
+    <h2 id="questions-title">Evaluation questions</h2>
+    <p>Toggle the questions the projection scores against: <code>refunded_wrong_customer</code>, <code>user_frustrated</code>, <code>tool_error_ignored</code>, and <code>policy_verified</code>. Stage 2 answers every question that is on, in one pass.</p>
+    <div class="samples" id="questions" role="group" aria-label="Evaluation questions"></div>
+  </section>
+
+  <section aria-labelledby="mode-title">
+    <h2 id="mode-title">Projection vs naive truncation</h2>
+    <div class="modes" role="group" aria-label="Compression mode">
+      <button type="button" id="mode-projection" aria-pressed="true">raven-1 Projection</button>
+      <button type="button" id="mode-truncation" aria-pressed="false">Naive Head/Tail Truncation</button>
+    </div>
+    <p id="mode-blurb" class="hint"></p>
+    <label for="budget">Projection Token Budget <output id="budget-out" for="budget">1400</output></label>
+    <input id="budget" type="range" min="256" max="4096" step="8" value="1400" aria-describedby="budget-hint">
+    <p id="budget-hint" class="hint">Watch chunks enter or leave the heatmap. A tight budget is where head-and-tail truncation drops a buried tool call and the projection still keeps it.</p>
+  </section>
+
+  <section aria-labelledby="heat-title">
+    <div id="livebar" class="livebar">
+      <p id="live"></p>
+    </div>
+    <h2 id="heat-title">Chunk heatmap</h2>
+    <p class="hint">Each cell is one 128-token chunk. Darker cells scored higher for the questions that are on. A ring marks a chunk that entered the projection or the truncated window.</p>
+    <ul class="legend">
+      <li><span class="swatch low"></span>Low score</li>
+      <li><span class="swatch high"></span>High score</li>
+      <li><span class="swatch kept"></span>Kept</li>
+    </ul>
+    <div id="heatmap" class="heatmap" role="img" aria-label="Chunk score heatmap"></div>
+    <div class="stats" id="stats"></div>
+    <p id="compress-note"></p>
+  </section>
+
+  <section aria-labelledby="answers-title">
+    <h2 id="answers-title">Decision answers and evidence</h2>
+    <p>Click an evidence chip or a JSONPath pointer. The page opens the original message or tool payload and highlights the cited substring.</p>
+    <div id="answers"></div>
+    <pre id="decision-json" class="log" aria-label="Structured decision output"></pre>
+  </section>
+
+  <section aria-labelledby="traj-title">
+    <h2 id="traj-title">Original trajectory</h2>
+    <p class="hint">Noisy tool payloads stay collapsed until you open them or an evidence pointer jumps inside.</p>
+    <div id="trajectory"></div>
+  </section>
+
+  <section aria-labelledby="cost-title">
+    <h2 id="cost-title">Cost and coverage calculator</h2>
+    <p>Monthly production volume and trajectory length, grounded in LangChain’s published benchmark: raven-1 scored 77.3 at about $1.14 per 1,000 trajectories; Opus 5.5 scored 85.3 at about $497 per 1,000. Length scales raven-1 with the launch pricing in the technical post ($0.00075 per request, $0.0025 per million input tokens, 20% of tokens above 200k billed), normalized so the 72k-token median matches $1.14. Opus is scaled linearly from that same median. These are illustrative monthly totals, not an invoice.</p>
+    <label for="volume">Monthly traces <output id="volume-out" for="volume">10,000</output></label>
+    <input id="volume" type="range" min="0" max="1000" step="1" value="500" aria-describedby="volume-hint">
+    <p id="volume-hint" class="hint">Slider runs from 1,000 to 100,000 traces.</p>
+    <label for="length">Trajectory length, tokens <output id="length-out" for="length">72,000</output></label>
+    <input id="length" type="range" min="0" max="1000" step="1" value="327" aria-describedby="length-hint">
+    <p id="length-hint" class="hint">Slider runs from 16k to 1.6M tokens. 72k is the benchmark median.</p>
+    <div class="stats" id="cost-stats"></div>
+    <p id="cost-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this simulation is wired</h2>
+    <pre class="formula">chunks = ceil(tokens / 128)
+projection keeps high-scoring chunks, then neighboring chunks, in time order
+truncation keeps the head and the tail up to the same budget
+decision reads only the kept text
+evidence.path is a JSONPath into the original state
+cost_raven ≈ $1.14 / 1k × billed(length) / billed(72k)
+cost_opus ≈ $497 / 1k × length / 72k</pre>
+    <p>LangChain’s write-up says the projection model reads 128-token chunks and that one coding trajectory fell from 23,300 tokens to 1,400. The salon sessions here are the same shape: about twenty to thirty thousand simulated tokens, packed toward a 1,400-token budget. Evidence uses Unicode code-point offsets, matching the published <code>Evidence</code> type. On that internal benchmark, 74.8% of returned evidence spans matched the reference evidence.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Cedar &amp; Bloom Salon, the clients, the deposits, and the SMS logs are fictional. No real customer data, secrets, or paid APIs. The scores and dollar figures are LangChain’s published benchmark numbers, not a salon measurement.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/LangChain/status/2133256913634709806">Source post</a> · <a href="https://www.langchain.com/blog/how-we-built-raven-1-million-token-trajectories">Technical blog</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
