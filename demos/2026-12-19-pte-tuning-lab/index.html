@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PTE-Tuning Lab — Oakridge Grounds &amp; Landscaping</title>
+<meta name="description" content="Oakridge Grounds &amp; Landscaping, a fictional 35-person commercial landscaping and snow-removal company, runs three local Qwen3-8B processes off one frozen read-only weights file using Linux 4-KiB page-table swaps.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232d5a3d'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Oakridge Grounds &amp; Landscaping, a fictional 35-person commercial landscaping and snow-removal company</p>
+    <h1>PTE-Tuning Lab</h1>
+    <p class="lede">Client contracts and job quotes stay on one Linux back-office server. Three local Qwen3-8B BF16 processes share a single frozen <code>weights.bin</code>. The skill lives in Linux 4-KiB page-table swaps, not in extra weight bytes.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/superalesha/status/2133993585678917959">@superalesha</a>:</p>
+    <blockquote>
+      <p>Unreal. I fine-tuned Qwen3-8B without touching a SINGLE byte of its weights file.</p>
+      <p>Same weights.bin before and after training (SHA-256 verified). The entire fine-tune is hidden inside Linux 4-KiB virtual memory page tables using mmap.</p>
+      <p>It takes just 18 to 23 KiB (90x to 114x smaller than rank-8 LoRA) and adds ZERO extra FLOPs on CPU. It matches 99% of LoRA quality on SQL and math tasks (random page swaps get 0%), hot-switches across all 8 layers in 38 ms on my AMD EPYC, and lets 3 live OS processes share one frozen copy of the weights in RAM.</p>
+    </blockquote>
+    <p>Alexey Fateev’s MIT write-up, <a href="https://github.com/alesha-pro/weird-silicon/tree/main/02-pte-tuning">02-pte-tuning</a>, freezes eight upper-mid MLP <code>gate_proj</code> layers of Qwen3-8B BF16 and learns a sparse list of 4-KiB page-pair swaps. At inference the kernel applies that list with <code>mmap(..., PROT_READ, MAP_FIXED | MAP_SHARED, fd, src_offset)</code>. The company, the contracts, and every prompt on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Interactive simulation">
+    <p><strong>Interactive in-browser simulation using the published benchmarks from 02-pte-tuning and fictional company data.</strong> Nothing leaves this tab. There is no Qwen3-8B process, no <code>mmap</code>, and no API key. The page-table grid is a 16-slot stand-in for 24,576 pages per <code>gate_proj</code>. Task previews are scripted to match the published format rates. Oakridge Grounds &amp; Landscaping is fictional.</p>
+    <noscript>
+      <p>JavaScript runs the adapter switch, the RAM slider, the task lab, and the CPU vs CUDA toggle. Without it, the lesson is the same: a frozen read-only weights file can serve several skills if Linux remaps 4-KiB pages, and CUDA’s 2 MiB granules are 512× too coarse for that trick.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="why-title">
+    <h2 id="why-title">Why this matters</h2>
+    <p>Each Qwen3-8B <code>gate_proj</code> is 12,288 × 4,096 BF16 = 96.0 MiB = 24,576 Linux 4-KiB pages, exactly 2.0 pages per BF16 row. PTE-Tuning leaves those bytes on disk as a read-only <code>0444</code> file. Training writes an 18–23 KiB <code>.pte</code> list. Loading a skill rewrites page-table entries. Rank-8 LoRA keeps the same frozen file too, then adds 2,048 KiB of A and B matrices and extra multiply work on every token.</p>
+    <p>Oakridge wants a contracts desk that emits SQL-in-JSON and a quoting desk that emits stepped job math, plus a base process for ordinary questions. Copying the 8B model three times would triple weight RAM. PTE-Tuning keeps one physical copy.</p>
+  </section>
+
+  <section aria-labelledby="map-title">
+    <h2 id="map-title">Virtual-to-physical page table</h2>
+    <p>Switch among <strong>Base</strong>, <strong>SQL-in-JSON (.pte)</strong>, <strong>Job-Quote Math (.pte)</strong>, and <strong>Random PTE Swaps</strong>. The SHA-256 badge stays <strong>UNCHANGED</strong> and the modified-byte count stays <strong>0 B</strong>. Hot-switch times are the published 8-layer AMD EPYC 7642 figures: 54.96 ms to attach Adapter A, 38.24 ms to hot-switch A → B, 23.52 ms to restore Base, bit-exact.</p>
+    <div class="samples" id="adapters" role="group" aria-label="Adapter mapping"></div>
+    <p id="adapter-blurb"></p>
+    <div class="samples layers" id="layers" role="group" aria-label="gate_proj layers"></div>
+    <div id="livebar" class="livebar">
+      <p id="live"></p>
+    </div>
+    <div class="badges" id="integrity"></div>
+    <p class="hint">Each cell is one virtual 4-KiB slot in this 16-page window. A ring marks a slot whose physical page moved. The physical row is the same frozen <code>weights.bin</code>.</p>
+    <ul class="legend">
+      <li><span class="swatch ident"></span>Identity</li>
+      <li><span class="swatch swapped"></span>Remapped</li>
+    </ul>
+    <div class="map-block">
+      <p class="map-label">Virtual slots</p>
+      <div id="virt-map" class="page-grid" role="img" aria-label="Virtual 4-KiB page slots"></div>
+      <p class="map-label">Physical pages of weights.bin</p>
+      <div id="phys-map" class="page-grid" role="img" aria-label="Physical pages of the frozen weights file"></div>
+    </div>
+    <div class="stats" id="map-stats"></div>
+    <p id="map-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="ram-title">
+    <h2 id="ram-title">Multi-process RAM and scaling</h2>
+    <p>Slide from 1 to 24 specialized skills, each as its own OS process. Full fine-tuned copies store a new 16.4 GB weight file per skill. Rank-8 LoRA keeps one base copy and adds 2,048 KiB plus <code>A×B</code> compute per skill. PTE-Tuning keeps one shared copy and adds a 22.84 KiB <code>.pte</code> list per skill, with zero extra FLOPs. The 16.4 GB figure is the illustrative Qwen3-8B BF16 weight footprint. Adapter sizes are the published SQL-in-JSON numbers.</p>
+    <label for="skills">Specialized skills / concurrent OS processes <output id="skills-out" for="skills">3</output></label>
+    <input id="skills" type="range" min="1" max="24" step="1" value="3" aria-describedby="skills-hint">
+    <p id="skills-hint" class="hint">Oakridge’s live desk is three processes: Base, SQL Contracts, and Job-Quote Math.</p>
+    <div class="bars" id="ram-bars"></div>
+    <div class="stats" id="ram-stats"></div>
+    <p id="ram-note" class="outcome" role="status"></p>
+    <h3>Published 3-process smaps_rollup</h3>
+    <p>The C proof maps one 96.0 MiB layer-12 backing file into a parent and two children. Child A and Child B each report 98.7 MB RSS / 19.7 MB PSS, 98.5 MB <code>Shared_Clean</code>, and only 24 KB <code>Private_Dirty</code>.</p>
+    <div class="smaps" id="smaps"></div>
+  </section>
+
+  <section aria-labelledby="task-title">
+    <h2 id="task-title">Oakridge task and benchmark lab</h2>
+    <p>Pick a fictional back-office prompt. The four previews are scripted stand-ins for the published Qwen3-8B BF16 rates: Base and random swaps stay at 0% exact, PTE-Tuning writes the trained format, and LoRA is a little tighter on exact match.</p>
+    <div class="samples" id="prompts" role="group" aria-label="Oakridge prompts"></div>
+    <p id="prompt-text" class="prompt"></p>
+    <div class="samples methods" id="methods" role="group" aria-label="Method"></div>
+    <div id="preview" class="answer"></div>
+    <div class="preview-grid" id="preview-grid"></div>
+    <h3>Published Qwen3-8B BF16 table</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Adapter</th>
+            <th>SQL valid</th>
+            <th>SQL exact</th>
+            <th>SQL NLL</th>
+            <th>Math exact</th>
+            <th>Math NLL</th>
+            <th>Gen PPL Δ</th>
+          </tr>
+        </thead>
+        <tbody id="bench-body"></tbody>
+      </table>
+    </div>
+    <div class="bench-cards" id="bench-cards"></div>
+    <div class="bars" id="bench-bars"></div>
+  </section>
+
+  <section aria-labelledby="limits-title">
+    <h2 id="limits-title">Honest limits: CPU 4 KiB vs CUDA 2 MiB</h2>
+    <p>PTE-Tuning needs a page small enough to swap a fraction of one BF16 row. Linux gives 4 KiB. NVIDIA CUDA VMM allocation granularity, probed with <code>cuMemGetAllocationGranularity</code> on an RTX 3090, is 2 MiB.</p>
+    <div class="modes" role="group" aria-label="Allocation granule">
+      <button type="button" id="limit-cpu" aria-pressed="true">Linux CPU 4 KiB</button>
+      <button type="button" id="limit-cuda" aria-pressed="false">CUDA GPU 2 MiB</button>
+    </div>
+    <div class="granule" id="granule"></div>
+    <div class="stats" id="limit-stats"></div>
+    <p id="limit-note" class="outcome" role="status"></p>
+    <div class="callouts">
+      <article>
+        <h3>vm.max_map_count</h3>
+        <p>Remapping thousands of individual 4-KiB pages raises the process VMA count. The C demo went from 32 VMAs to 2,690. The published host used <code>vm.max_map_count = 65530</code>. A multi-adapter box needs that ceiling high enough for the active swap budget.</p>
+      </article>
+      <article>
+        <h3>Permutation ceiling</h3>
+        <p>A pure page permutation can only reuse magnitudes already in the pretrained file. Exact match trails LoRA slightly: 83.3% vs 91.7% on SQL, 95.8% vs 100.0% on math. The trade is about 100× smaller adapters, zero extra weight RAM, and zero extra FLOPs.</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this simulation is wired</h2>
+    <pre class="formula">gate_proj = 12288 × 4096 BF16 = 96.0 MiB = 24576 pages
+pages_per_row = 2.0
+adapter A = 23384 B, 2919 swap pairs, 5838 remaps
+adapter B = 18456 B, 2303 swap pairs, 4606 remaps
+attach A = 54.96 ms; A → B = 38.24 ms; restore = 23.52 ms
+GEMV Base 0.6281 ms; A 0.6306 ms (+0.40%); B 0.6267 ms (−0.22%)
+CUDA granule / CPU page = 2097152 / 4096 = 512</pre>
+    <p>The 16-slot grid applies a handful of stand-in swaps so a phone can show the remap. The published adapters swap thousands of pages across layers 12, 15, 18, 21, 24, 27, 30, and 33. GEMV times are the layer-12 AVX2+FMA medians from the C proof. Task text is written for Oakridge; the scores beside it are the held-out 02-pte-tuning rates.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Oakridge Grounds &amp; Landscaping, the contracts, the quotes, and the scripted replies are fictional. No real customer data, secrets, or paid APIs. Latency, RAM, adapter sizes, and benchmark rates are the published 02-pte-tuning figures, not an Oakridge measurement.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/superalesha/status/2133993585678917959">Source post</a> · <a href="https://github.com/alesha-pro/weird-silicon/tree/main/02-pte-tuning">02-pte-tuning</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
