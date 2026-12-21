@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kirinki Dictation Lab — Redwood &amp; Brick Realty</title>
+<meta name="description" content="Redwood &amp; Brick Realty, a fictional 12-agent residential real estate brokerage, runs a 74.2 MB on-device dictation stack that fits an iOS keyboard Jetsam limit and cleans ums in 1.3 ms without an LLM.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%239a3b2f'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Redwood &amp; Brick Realty, a fictional 12-agent residential real estate brokerage</p>
+    <h1>Kirinki Dictation Lab</h1>
+    <p class="lede">Agents dictate showing notes, offer terms, inspection punch lists, and client callbacks one-handed on their iPhones in the driveway between showings. The stack has to fit inside a keyboard extension and clean the ums without sending the audio to a cloud LLM.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/max_grev/status/2134084930712093089">@max_grev</a>:</p>
+    <blockquote>
+      <p>Introducing Kirinki-110M, a 74 MB open-source speech-to-text model that fits in an iPhone keyboard and cleans up your ums in 1.3 ms without an LLM.</p>
+      <p>iOS shuts down keyboard extensions past ~120 MB of RAM. Kirinki needs only 27 MB. Transcribes an hour of speech in 7.1 seconds on iPhone 15 Pro (506x real-time), and runs offline even on a 2019 iPhone 11 Pro.</p>
+    </blockquote>
+    <p>Feanor Labs’ model card, <a href="https://huggingface.co/FeanorLabs/Kirinki-110M">Kirinki-110M + Kirinki-Edit-14M</a>, ships a 74.15 MB compressed Core ML archive (79.87 MB unpacked): <code>Kirinki-110M</code> ASR, a 6.84 MB 4-bit non-autoregressive 16-class word-edit tagger based on <code>electra-small-discriminator</code>, and deterministic <code>OfflineITNFormatter</code>. The brokerage, the listings, and every dictated note on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Interactive simulation">
+    <p><strong>The in-browser tagger is an illustrative deterministic simulation of Kirinki-Edit-14M’s 16-class tagging + ITN behavior.</strong> The benchmark and RAM numbers are the published Feanor Labs measurements. Nothing leaves this tab. There is no Core ML runtime, no microphone, and no API key. Because Edit-14M only assigns token-level KEEP / DELETE / casing / punctuation labels, it cannot invent words outside the ASR transcript or be prompt-injected.</p>
+    <noscript>
+      <p>JavaScript runs the dictation pipeline, the token ribbon, the Jetsam bars, and the speed sliders. Without it, the lesson is the same: a 27.3 MB keyboard-sized stack can drop fillers and self-corrections in about 1.3 ms, while a generative editor can invent words and follow a buyer’s injected instruction.</p>
+    </noscript>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Lab sections">
+    <button type="button" id="tab-pipeline" role="tab" aria-controls="panel-pipeline" aria-selected="true">Dictation pipeline</button>
+    <button type="button" id="tab-jetsam" role="tab" aria-controls="panel-jetsam" aria-selected="false">Keyboard Jetsam RAM</button>
+  </div>
+
+  <section id="panel-pipeline" role="tabpanel" aria-labelledby="tab-pipeline">
+    <h2>3-stage on-device dictation pipeline</h2>
+    <p><code>Kirinki-110M</code> writes a raw English transcript. <code>Kirinki-Edit-14M</code> tags every word in 1.29 ms on iPhone 15 Pro ANE (1.13 ms Mac ANE). <code>OfflineITNFormatter</code> then writes <code>$</code>, <code>%</code>, dates, times, and phone numbers in under 0.2 ms. Stage 2 cannot add a word that stage 1 never heard.</p>
+
+    <h3>Redwood &amp; Brick presets</h3>
+    <div class="samples" id="presets" role="group" aria-label="Dictation presets"></div>
+    <p id="preset-blurb"></p>
+
+    <label for="raw-speech">Editable raw-speech sandbox</label>
+    <textarea id="raw-speech" rows="5" spellcheck="false" aria-describedby="raw-hint"></textarea>
+    <p id="raw-hint" class="hint">Type or tweak messy dictation. The simulator labels every token live.</p>
+
+    <div class="modes stages" role="group" aria-label="Pipeline stage">
+      <button type="button" id="stage-1" aria-pressed="false">Stage 1: Raw ASR</button>
+      <button type="button" id="stage-2" aria-pressed="false">+ Stage 2: Edit-14M Tagger (1.3 ms)</button>
+      <button type="button" id="stage-3" aria-pressed="true">+ Stage 3: OfflineITN (&lt;0.2 ms)</button>
+    </div>
+    <div class="modes" role="group" aria-label="Token ribbon">
+      <button type="button" id="ribbon-toggle" aria-pressed="true">Inspect token-level edit ribbon</button>
+    </div>
+
+    <div id="livebar" class="livebar">
+      <p id="live"></p>
+    </div>
+    <div class="answer" id="output"></div>
+    <div id="ribbon-wrap">
+      <p class="hint">Deleted fillers, stutters, and repairs stay on the ribbon. Kept words, capitals, punctuation, and ITN spans stay in the note.</p>
+      <ul class="legend">
+        <li><span class="swatch keep"></span>KEEP / CAP / PUNCT</li>
+        <li><span class="swatch filler"></span>DEL_FILLER</li>
+        <li><span class="swatch stutter"></span>DEL_STUTTER</li>
+        <li><span class="swatch repair"></span>DEL_REPAIR</li>
+        <li><span class="swatch itn"></span>ITN span</li>
+      </ul>
+      <div class="ribbon" id="ribbon" aria-live="polite"></div>
+    </div>
+
+    <h3>Generative LLM post-editor vs Edit-14M</h3>
+    <p>A cloud or on-device generative editor can rewrite the note, invent a word, or follow an instruction that arrived inside the dictation. It also costs about 1,200–2,400 ms and gigabytes of RAM. Kirinki-Edit-14M is a non-autoregressive token tagger: KEEP / DELETE / case / punctuate only, zero hallucination, zero prompt injection, ~1.3 ms.</p>
+    <div class="compare" id="compare"></div>
+  </section>
+
+  <section id="panel-jetsam" role="tabpanel" aria-labelledby="tab-jetsam" hidden>
+    <h2>iOS keyboard 120 MB Jetsam RAM and speed</h2>
+    <p>iOS enforces a ~120 MB <code>phys_footprint</code> Jetsam limit on third-party keyboard extensions. These bars are the published Swift Core ML <code>TASK_VM_INFO</code> peaks from the Feanor Labs model card. Keyboard UI overhead sits on top of the model.</p>
+
+    <label for="ui-overhead">Keyboard UI overhead, MB <output id="ui-out" for="ui-overhead">30</output></label>
+    <input id="ui-overhead" type="range" min="20" max="40" step="1" value="30" aria-describedby="ui-hint">
+    <p id="ui-hint" class="hint">Default 30 MB. Total Jetsam is UI plus the model’s measured <code>phys_footprint</code>. Crossing 120 MB draws KILLED BY iOS JETSAM.</p>
+
+    <div class="modes" role="group" aria-label="Parakeet Jetsam sample">
+      <button type="button" id="parakeet-warm" aria-pressed="true">Parakeet warm 91.7 MB</button>
+      <button type="button" id="parakeet-cold" aria-pressed="false">Parakeet cold 125.5 MB</button>
+    </div>
+
+    <div id="jetsam-live" class="livebar">
+      <p id="jetsam-status"></p>
+    </div>
+    <div class="chart" id="jetsam-chart" role="img" aria-label="Jetsam RAM versus the 120 MB kill line"></div>
+    <div class="bench-cards" id="jetsam-cards"></div>
+
+    <h3>On-device transcription time</h3>
+    <div class="modes" role="group" aria-label="Device">
+      <button type="button" id="device-15" aria-pressed="true">iPhone 15 Pro ANE</button>
+      <button type="button" id="device-11" aria-pressed="false">2019 iPhone 11 Pro 4 GB</button>
+    </div>
+    <label for="dictation-length">Dictation length <output id="length-out" for="dictation-length">60 min</output></label>
+    <input id="dictation-length" type="range" min="15" max="3600" step="15" value="3600" aria-describedby="length-hint">
+    <p id="length-hint" class="hint">15 seconds to 60 minutes. iPhone 15 Pro runs at 506.5× RTFx; the 2019 iPhone 11 Pro runs at 72.0× RTFx.</p>
+    <div class="stats" id="speed-stats"></div>
+    <p id="speed-note" class="outcome" role="status"></p>
+
+    <h3>Why the 74.2 MB stack exists</h3>
+    <p>Kirinki-110M + Edit-14M uses 27.3 MB peak Jetsam <code>phys_footprint</code> and 121.4 MB total ANE memory. Fluid Speech Mini sits at 51.1 MB Jetsam with no offline self-correction. Parakeet TDT 0.6B v3 hits the kill line once keyboard UI is added. Cohere Transcribe 2 Nano, Whisper large-v3, and Whisper large-v3-turbo are already over 120 MB on their own. Kirinki also beats 9.26 GB Whisper large-v3 on SPGISpeech (2.61% vs 2.71%), AMI-Cleaned (12.97% vs 13.63%), and VoxPopuli (3.89% vs 4.53%). DisfluencySpeech WER is 8.93% versus 10.21% for Whisper large-v3-turbo.</p>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this simulation is wired</h2>
+    <pre class="formula">ZIP 74.15 MB / unpacked 79.87 MB
+Kirinki-110M 72.82 MB · Edit-14M 6.84 MB + 0.22 MB vocab
+Jetsam phys_footprint 27.3 MB · total ANE 121.4 MB · CPU-only 39.3 MB
+Edit p50: Mac ANE 1.13 ms · iPhone 15 Pro 1.29 ms · iPhone 11 Pro 8.14 ms
+ITN: Mac 0.15 ms · published &lt; 0.2 ms
+iPhone 15 Pro 506.5× RTFx · 7.1 s / hour · install 1.93 s
+iPhone 11 Pro 72.0× RTFx · 50.0 s / hour · install 3.98 s
+16-class tagger, seq_len 192, delete threshold 0.65</pre>
+    <p>The browser tagger is a rule stand-in for the 16-class Core ML head. It marks fillers, stutters, and repair cues, then applies a small ITN pass for money, percents, dates, times, phones, lockbox codes, and street pairs. It is not Kirinki-Edit-14M, and it is not a measurement from Redwood &amp; Brick.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Redwood &amp; Brick Realty, the listings, the buyers, and the dictated notes are fictional. No real customer data, secrets, or paid APIs. RAM, latency, RTFx, install times, and WER figures are the published Feanor Labs measurements.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/max_grev/status/2134084930712093089">Source post</a> · <a href="https://huggingface.co/FeanorLabs/Kirinki-110M">Kirinki-110M model card</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
