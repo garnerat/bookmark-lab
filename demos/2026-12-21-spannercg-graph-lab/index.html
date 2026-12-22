@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpannerCG Graph Lab — Alder &amp; Grant CPAs</title>
+<meta name="description" content="Alder &amp; Grant CPAs, a fictional 40-person regional accounting practice, compares grep-and-read coding agents against a shared SpannerCG code graph across three interconnected repos.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231e4d6b'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Alder &amp; Grant CPAs, a fictional 40-person regional accounting and bookkeeping practice</p>
+    <h1>SpannerCG Graph Lab</h1>
+    <p class="lede">Six internal platform engineers maintain three interconnected repos: <code>tax-filing-worker</code>, <code>client-billing-api</code>, and <code>portal-web</code>. Coding agents that hunt with <code>grep</code>, <code>find</code>, and full-file reads spend a large share of each session just locating the right symbols. A shared SpannerCG graph answers callers, blast radius, and tests without that scan.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/mark_k/status/2134987138684899572">@mark_k</a>:</p>
+    <blockquote>
+      <p>Google says AI coding agents often spend 40% to 60% of their token budget just trying to find the code they're supposed to work on. And if you've ever watched Claude Code or Codex dig through dozens of files to make a three-line change, that's pretty easy to believe. Google has now open-sourced SpannerCG, a tool that builds a map of your entire codebase, including functions, dependencies and relationships across repositories. Instead of repeatedly searching through files, an AI agent can directly ask which functions call a particular method, what would break if it changed and which tests are relevant. In Google's internal benchmarks on large open-source projects, this reduced input token consumption by up to 50% and tool calls by up to 65%. What's particularly clever is that the entire engineering team can share the same index. You build it once, and every developer using Claude Code, Codex or Google Antigravity can benefit from it immediately.</p>
+    </blockquote>
+    <p>Google’s Dec 18, 2026 Cloud Blog post, <a href="https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner">Cut AI coding agent token costs with code graphs on Spanner</a>, and the MIT repo <a href="https://github.com/cloudspannerecosystem/spannercg">cloudspannerecosystem/spannercg</a> describe <code>@google-cloud/spannercg</code>. The practice, the three repos, and every token trace on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Interactive simulation">
+    <p><strong>Illustrative simulation based on Google’s published figures.</strong> Agents often spend 40%–60% of conversation turns and token budgets searching for code. Loading ~50,000 tokens of raw exploratory files on early turns re-sends those tokens on every later stateful turn. SpannerCG indexes syntax, symbols, call paths, and cross-repo dependencies (optionally with SCIP) into Cloud Spanner or local Spanner Omni, then serves them over MCP. Google’s internal A/B tests on large open-source repos reported up to 50% fewer input tokens and up to 65% fewer tool calls. Nothing on this page talks to Spanner, MCP, or a live coding agent.</p>
+    <noscript>
+      <p>JavaScript runs the agent race, the clickable 3-repo graph, and the compounding calculator. Without it, the lesson is the same: early file-scan tokens compound across stateful turns, a shared graph can cut that search, and a one-file copy tweak is still a job for plain grep.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="race-title">
+    <h2 id="race-title">Side-by-side agent race and 3-repo code graph</h2>
+    <p>Pick a task at Alder &amp; Grant. Step or play the <strong>Grep &amp; File-Read Agent</strong> against the <strong>SpannerCG MCP Agent</strong>. The graph lights nodes each agent touches. Blast-radius nodes stay ringed. Cumulative input tokens include the re-sent context from earlier turns.</p>
+    <ol class="hint">
+      <li>Signature Change Blast Radius — update <code>calculateQuarterlyEstimate(clientId, year)</code> and find every cross-repo caller plus compliance tests.</li>
+      <li>Cross-Repo Bug Trace (Zero Local Checkout) — the portal shows a mismatched late fee; trace <code>computeLateFee</code> without cloning the other repos.</li>
+      <li>Targeted Test Selection — touching <code>reconcileLedgerBatch</code> should hit 4 suites out of 86.</li>
+      <li>Tiny Single-File Copy Tweak (When Grep Wins) — edit one UI label in <code>portal-web</code>.</li>
+    </ol>
+
+    <div class="samples" id="scenarios" role="group" aria-label="Alder and Grant tasks"></div>
+    <p id="scenario-prompt" class="prompt"></p>
+
+    <div class="controls" role="group" aria-label="Race controls">
+      <button type="button" id="step-btn">Step</button>
+      <button type="button" id="play-btn">Play</button>
+      <button type="button" id="reset-btn">Reset</button>
+    </div>
+
+    <div id="race-live" class="livebar">
+      <p id="race-status"></p>
+    </div>
+
+    <ul class="legend">
+      <li><span class="swatch grep"></span>Grep agent touched</li>
+      <li><span class="swatch graph"></span>SpannerCG touched</li>
+      <li><span class="swatch both"></span>Both touched</li>
+      <li><span class="swatch blast"></span>Blast radius</li>
+      <li><span class="swatch test"></span>Test node</li>
+    </ul>
+    <div class="graph-wrap">
+      <svg id="code-graph" viewBox="0 0 720 430" width="720" height="430" role="img" aria-label="Three-repo code graph for Alder and Grant CPAs"></svg>
+    </div>
+    <p class="hint">On a narrow screen, swipe the graph sideways. Nodes stay large enough to tap.</p>
+    <p id="node-detail" class="hint">Tap a symbol or test node for its repo and file.</p>
+
+    <div class="stats" id="race-stats"></div>
+    <div class="compare" id="race-logs"></div>
+    <p id="race-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="calc-title">
+    <h2 id="calc-title">Stateful token compounding and shared-index calculator</h2>
+    <p>Early exploratory tokens stay in a stateful session. This sketch loads Google’s ~50,000-token file scan on turn 1 for the grep agent, then re-bills that context every later turn. The graph agent loads a smaller slice. SCIP tightens that slice. Cloud Spanner shares one index; Spanner Omni stays on one machine.</p>
+
+    <label for="team-size">Team size, engineers <output id="team-out" for="team-size">6</output></label>
+    <input id="team-size" type="range" min="1" max="50" step="1" value="6" aria-describedby="team-hint">
+    <p id="team-hint" class="hint">Alder &amp; Grant’s platform team is 6 engineers. Slide from 1 to 50.</p>
+
+    <label for="tasks-day">Agent tasks per developer per day <output id="tasks-out" for="tasks-day">8</output></label>
+    <input id="tasks-day" type="range" min="1" max="20" step="1" value="8">
+
+    <label for="turns-task">Turns per task <output id="turns-out" for="turns-task">12</output></label>
+    <input id="turns-task" type="range" min="4" max="24" step="1" value="12" aria-describedby="turns-hint">
+    <p id="turns-hint" class="hint">Each extra turn re-sends the tokens already sitting in the session.</p>
+
+    <div class="modes" role="group" aria-label="SCIP compiler-verified bindings">
+      <button type="button" id="scip-on" aria-pressed="true">SCIP compiler-verified bindings on</button>
+      <button type="button" id="scip-off" aria-pressed="false">Name-matched graph, SCIP off</button>
+    </div>
+    <div class="modes" role="group" aria-label="Graph backend">
+      <button type="button" id="backend-cloud" aria-pressed="true">Cloud Spanner shared team graph</button>
+      <button type="button" id="backend-omni" aria-pressed="false">Spanner Omni single-machine local mode</button>
+    </div>
+
+    <div id="calc-live" class="livebar">
+      <p id="calc-status"></p>
+    </div>
+    <p class="hint">Bars are one task’s billed tokens per turn: amber is grep, blue is the graph. Cloud Spanner versus Omni changes team coverage below, not these per-task bars.</p>
+    <div class="chart" id="compound-chart" role="img" aria-label="Turn-by-turn billed input tokens"></div>
+    <div class="stats" id="calc-stats"></div>
+    <p id="calc-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="setup-title">
+    <h2 id="setup-title">Honest tradeoffs and setup sketch</h2>
+    <p>SpannerCG splits work across two roles. The platform team indexes once. Every engineer connects once.</p>
+    <div class="callouts">
+      <article>
+        <h3>Platform team, once in CI/CD</h3>
+        <pre class="formula">spannercg setup
+spannercg census
+spannercg index --scip ci-artifacts/scip-typescript.scip
+spannercg sync</pre>
+        <p><code>setup</code> provisions or verifies the instance. <code>census</code> scopes the corpus. <code>index</code> publishes the graph, optionally with SCIP. <code>sync</code> refreshes changed files after merges. The committed <code>spannercg.json</code> stores the repo ID and exclude patterns, never cloud coordinates.</p>
+      </article>
+      <article>
+        <h3>Engineer, connect once</h3>
+        <pre class="formula">spannercg connect
+# or install the plugin:
+# Claude Code, Codex, Antigravity</pre>
+        <p>After <code>connect</code> or the agent plugin, questions can name a repo the engineer never cloned. MCP tools such as <code>spannercg:blast_radius</code>, <code>find_callers</code>, and <code>get_symbol_slice</code> return the slice. If a repo is not onboarded, the agent falls back to built-in search.</p>
+      </article>
+    </div>
+    <div class="callouts">
+      <article>
+        <h3>Cloud Spanner overhead</h3>
+        <p>A shared Enterprise Spanner instance is a real setup and cost for a tiny team. Alder &amp; Grant’s six platform engineers can amortize it. A solo laptop experiment is a better fit for Spanner Omni.</p>
+      </article>
+      <article>
+        <h3>CI sync lag</h3>
+        <p>The published graph follows merged commits. Uncommitted local edits are invisible until <code>spannercg sync</code> runs. An agent can still grep the working tree for a brand-new symbol.</p>
+      </article>
+      <article>
+        <h3>When grep still wins</h3>
+        <p>A one-file copy tweak, a tiny repo, or a string that lives in a single local file does not need a graph hop. Scenario D on this page is that case: plain grep finishes with fewer tokens.</p>
+      </article>
+      <article>
+        <h3>SCIP is optional</h3>
+        <p>Without a SCIP artifact, references resolve by best-effort name matching. Compiler-verified bindings cut false callers. SCIP recipes exist for TypeScript, Python, Java, Go, Rust, and several other languages.</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this simulation is wired</h2>
+    <pre class="formula">Published: 40%–60% of turns/tokens spent searching
+Published: ~50,000 exploratory tokens re-sent every later turn
+Published A/B: up to 50% fewer input tokens, up to 65% fewer tool calls
+Session bill on turn n = prior context + new tool tokens
+3 fictional repos · 18 symbol/test nodes · 86 test files in the test-selection story
+Calculator: team 1–50 · SCIP on/off · Cloud Spanner vs Spanner Omni</pre>
+    <p>The race traces are scripted so a phone can step them. Unique-token cuts on the graph-friendly tasks sit near Google’s up-to-50% A/B ceiling. Compounded billed tokens drop further because the grep agent keeps re-sending the early file scan. Alder &amp; Grant never ran these agents.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Alder &amp; Grant CPAs, the three repositories, and the token traces are fictional. No real client data, secrets, or paid APIs. Search-share, compounding, and A/B ceilings are Google’s published figures, not an Alder &amp; Grant measurement.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/mark_k/status/2134987138684899572">Source post</a> · <a href="https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner">Google Cloud Blog</a> · <a href="https://github.com/cloudspannerecosystem/spannercg">spannercg</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
