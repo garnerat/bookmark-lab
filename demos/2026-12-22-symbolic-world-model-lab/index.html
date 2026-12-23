@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Symbolic World Model Lab — Bramwell Motors &amp; Auto Repair</title>
+<meta name="description" content="Bramwell Motors &amp; Auto Repair, a fictional 6-bay independent auto repair shop, compares a bare 26.4B local model, expansive memory notes, and a compressive Symbolic World Model across shop-floor ERP tasks.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f4d3a'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Bramwell Motors &amp; Auto Repair, a fictional 6-bay independent auto repair shop</p>
+    <h1>Symbolic World Model Lab</h1>
+    <p class="lede">The shop runs an internal shop-management ERP. A local agent has to learn Bramwell’s unwritten rules: OEM water pumps, municipal fleet POs, SMS approval, high-voltage bays, and a brake-recall hold. One path appends Markdown memory notes. The other builds a Symbolic World Model (SWM) — structured files and reusable skills outside the model weights — through Work → Learn → Consolidate → Reuse.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/ysu_nlp/status/2135058002109751521">@ysu_nlp</a>:</p>
+    <blockquote>
+      <p>Skydive is not the endgame for computer use. Small open models are more capable than you may think. We made Inkling 2 Mini, hosted on a MacBook, faster and better than Skydive on sophisticated knowledge work. The key is symbolic world models built via continual learning.</p>
+    </blockquote>
+    <p>The same thread reports Inkling 2 Mini at 26.4B parameters on a MacBook Pro, 72–76% on ApprenticeBench even with thinking off, and lifts on OSWorld 2.1, AutomationBench, and ServeLearnBench. Companion write-up: <a href="https://neocognition.io/blog/continual-learning-is-world-modeling">Continual learning is world modeling</a>. The shop, the ERP tickets, and every step count on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Interactive simulation">
+    <p><strong>Illustrative shop simulation, separate from the published NeoCognition / @ysu_nlp benchmarks.</strong> Appending memory notes is expansive: context bloats, contradictions accumulate, and step counts stay high. An SWM is compressive: experience distills into compact rules and executable skills, so later jobs take fewer steps, stay readable, and port across models. Nothing on this page trains Inkling, calls an API, or reads a real repair order.</p>
+    <noscript>
+      <p>JavaScript runs the five-job loop, the policy editor, and the reliability sliders. Without it, the lesson is the same: a bare 26.4B local model misses shop rules, memory notes bloat, and a compact SWM can be edited and reused.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="loop-title">
+    <h2 id="loop-title">Continual-learning loop: Work → Learn → Consolidate → Reuse</h2>
+    <p>Five Bramwell Motors ERP jobs. Switch the agent, then step job 1→5 or run all. Each job shows the execution trace, step count, context tokens, newly consolidated rules or skills, and the running success rate.</p>
+    <ol class="hint">
+      <li>European water-pump OEM parts rule — 2018 BMW 330i.</li>
+      <li>Municipal fleet tax-exempt PO invoice — City of Bramwell Fleet #402.</li>
+      <li>&gt;$650 customer SMS approval gate — $812 timing-belt estimate.</li>
+      <li>Hybrid/EV high-voltage Bay 5/6 routing — 2023 Hyundai Ioniq 5.</li>
+      <li>Brake-recall safety hold — 2019 Honda Civic.</li>
+    </ol>
+
+    <div class="modes" id="mode-switch" role="group" aria-label="Agent mode"></div>
+    <p id="mode-blurb" class="prompt"></p>
+    <div class="samples" id="job-list" role="group" aria-label="Bramwell Motors jobs"></div>
+    <p id="job-prompt" class="prompt"></p>
+
+    <div class="controls" role="group" aria-label="Loop controls">
+      <button type="button" id="step-btn">Step next job</button>
+      <button type="button" id="run-all-btn">Run all 5 jobs</button>
+      <button type="button" id="reset-btn">Reset</button>
+    </div>
+
+    <div id="loop-live" class="livebar">
+      <p id="loop-status"></p>
+    </div>
+    <div class="stats" id="loop-stats"></div>
+    <div class="compare" id="loop-trace"></div>
+    <pre class="formula" id="loop-memory" aria-label="Current notes or SWM"></pre>
+    <p id="loop-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="edit-title">
+    <h2 id="edit-title">Edit the World Model, Not the Weights</h2>
+    <p>The SWM is human-readable. Mid-week, Bramwell changes three shop policies. Apply the edits and re-run. The SWM reads the new numbers immediately. Memory notes keep the old sentences. Stale RL weights keep the old thresholds.</p>
+    <pre class="formula" id="swm-inspector" aria-label="Readable Symbolic World Model"></pre>
+
+    <div class="samples" id="edit-toggles" role="group" aria-label="Mid-week shop policy changes"></div>
+    <div class="controls" role="group" aria-label="Policy re-run">
+      <button type="button" id="apply-btn">Apply &amp; Re-run</button>
+      <button type="button" id="edit-reset-btn">Restore original policies</button>
+    </div>
+    <div id="edit-live" class="livebar">
+      <p id="edit-status"></p>
+    </div>
+    <div class="compare" id="edit-results"></div>
+    <p id="edit-note" class="outcome" role="status"></p>
+
+    <h3>Model portability</h3>
+    <p>The same SWM files transfer across models with zero retraining. Toggle the executor. The world model text stays identical.</p>
+    <div class="modes" id="model-switch" role="group" aria-label="Model portability"></div>
+    <div id="port-live" class="livebar">
+      <p id="port-status"></p>
+    </div>
+    <pre class="formula" id="port-swm" aria-label="Portable SWM"></pre>
+  </section>
+
+  <section aria-labelledby="pareto-title">
+    <h2 id="pareto-title">Pareto frontier, pass^k reliability, and MacBook RAM fit</h2>
+    <p>Published NeoCognition / @ysu_nlp figures sit in the cards below. The sliders scale those published per-task costs and an illustrative pass^k sketch. They are not a Bramwell Motors measurement.</p>
+
+    <div class="bench" id="bench-cards"></div>
+    <div class="callouts">
+      <article>
+        <h3>Published cost Pareto</h3>
+        <p>DeepSeek V4.1 Flash + SWM: 86% at $0.14/task. Opus 5.5 + memory notes: 88% at $12.29/task, about 90× cheaper. Inkling 2 Mini + SWM runs locally at $0 API cost on a 48–128 GB MacBook Pro.</p>
+      </article>
+      <article>
+        <h3>Published learning cost</h3>
+        <p>$312 in-situ SWM learning takes Qwen 3.8 27B to 80% success. $6,820 of RL fine-tuning in a resettable sandbox leaves it at ≤11%.</p>
+      </article>
+    </div>
+
+    <div id="pareto-live" class="livebar">
+      <p id="pareto-status"></p>
+    </div>
+
+    <label for="task-volume">Monthly ERP tasks <output id="volume-out" for="task-volume">220</output></label>
+    <input id="task-volume" type="range" min="20" max="2000" step="10" value="220" aria-describedby="volume-hint">
+    <p id="volume-hint" class="hint">Bramwell’s example month is 220 tickets. Slide from 20 to 2,000. The status line above updates with the monthly cost.</p>
+
+    <label for="pass-k">Consecutive-run reliability k <output id="k-out" for="pass-k">4</output></label>
+    <input id="pass-k" type="range" min="1" max="10" step="1" value="4" aria-describedby="k-hint">
+    <p id="k-hint" class="hint">pass^k is the share of tasks passed on all k independent tries. Published result: SWMs cut the pass@1 vs pass^k gap in half.</p>
+
+    <div class="modes" id="ram-switch" role="group" aria-label="MacBook unified memory"></div>
+    <div class="chart" id="pareto-chart" role="img" aria-label="Monthly cost comparison"></div>
+    <div class="chart" id="reliability-chart" role="img" aria-label="pass at 1 versus pass to the k"></div>
+    <div class="stats" id="pareto-stats"></div>
+    <p id="pareto-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this simulation is wired</h2>
+    <pre class="formula">Published: Inkling 2 Mini 26.4B, ~40 GB peak RAM, ApprenticeBench &lt;20% → 72–76%
+Published: OSWorld 2.1 20% → 75%; AutomationBench 36% → 63%; ServeLearnBench 13% → 77%
+Published: DeepSeek V4.1 Flash + SWM 86% at $0.14 vs Opus 5.5 + notes 88% at $12.29
+Published: $312 SWM learning → Qwen 3.8 27B 80%; $6,820 RL → ≤11%
+Published: SWMs cut the pass@1 vs pass^k reliability gap in half
+Shop loop: 5 fictional ERP jobs · bare / notes / SWM · Work → Learn → Consolidate → Reuse
+Policy edits: Fleet #402 $650→$400 · OEM list adds Subaru · PartsTech free-ship $150→$250
+RAM fit: 32 / 48 / 64 / 128 GB vs ~40 GB Inkling peak</pre>
+    <p>Job traces are scripted so a phone can step them. Bare Inkling misses every shop-specific trap. Notes grow by a fixed token block and keep contradictory follow-ups. The SWM writes one rule and one skill per job, then later jobs call <code>check_oem_rule()</code>, <code>apply_fleet_po()</code>, <code>sms_approval_gate()</code>, <code>route_hv_bay()</code>, and <code>brake_recall_hold()</code>. Bramwell Motors never ran these agents.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Bramwell Motors &amp; Auto Repair, the ERP tickets, and the step traces are fictional. No real customer data, secrets, or paid APIs. Benchmark lifts, Pareto costs, RAM peak, and the reliability-gap cut are published NeoCognition / @ysu_nlp figures, not a Bramwell Motors measurement.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/ysu_nlp/status/2135058002109751521">Source post</a> · <a href="https://neocognition.io/blog/continual-learning-is-world-modeling">Continual learning is world modeling</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
