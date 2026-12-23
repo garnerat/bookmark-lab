@@ -1,0 +1,8 @@
+{
+  "name": "symbolic-world-model-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test check.js"
+  }
+}
