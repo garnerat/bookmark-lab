@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Local LLM Quant Lab — Vance &amp; Holloway Law</title>
+<meta name="description" content="Vance &amp; Holloway Law, a fictional 18-attorney IP and commercial litigation firm in Columbus, Ohio, picks a local quant from the Local LLM Leaderboard v0.1 Pareto frontier so privileged files stay on firm workstations.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231b3a4b'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Vance &amp; Holloway Law, a fictional 18-attorney boutique intellectual property and commercial litigation firm in Columbus, Ohio</p>
+    <h1>Local LLM Quant Lab</h1>
+    <p class="lede">Attorney-client privilege and discovery confidentiality keep coding, terminal, and document-automation agents on firm workstations. The question is which local quant still sits on the Pareto frontier of intelligence versus memory, output tokens, and agent minutes.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/NielsRogge/status/2135395429667750331">@NielsRogge</a>:</p>
+    <blockquote>
+      <p>Introducing the Local LLM Leaderboard! Find the best local AI model for your device. Inspired by Artificial Analysis, we at Hugging Face burned 12,000 GPU hours to create a Local AI Intelligence Index, with v0.1 being 50% DeepSWE + 50% Terminal-Bench 2.1. This lets us compare quants from Unsloth, NVIDIA, Atomic Chat, BottleCap AI, Mia AI Lab, and community members. The Pareto frontier today consists of Inkling 2 Mini at the smallest sizes, Muse Glimmer 1.5 from ~20–35 GB, and DeepSeek-V4.1-Flash for 300 GB+. Muse Glimmer 1.5 is particularly impressive: its NVFP4 scores 70 in just 21 GB, so it fits on a 24 GB GPU.</p>
+    </blockquote>
+    <p>Live board: <a href="https://openevals-local-llm-leaderboard.static.hf.space/">Local LLM Leaderboard v0.1</a>. Index v0.1 is 50% DeepSWE (113 tasks) + 50% Terminal-Bench 2.1 (88 tasks), run with the Pi agent harness (v1.10.0) at a 262,144-token context, one attempt per task, with 95% confidence intervals. The firm, the three automation jobs, and every daily-capacity figure on this page are made up. Leaderboard scores, memory, tokens, and minutes are the Dec 23, 2026 snapshot.</p>
+  </header>
+
+  <section class="caveat" aria-label="What this page uses">
+    <p><strong>Verified leaderboard snapshot, plus illustrative firm estimates.</strong> Index, DeepSWE, Terminal-Bench 2.1, 95% CI, file size, min VRAM, min unified memory, engine, output tokens per task, reasoning-token share, agent minutes per task, and leaderboard cost per task come from the Local LLM Leaderboard v0.1 rows on this page. Daily runs, the 8-hour workstation day, and whether 18 machines clear a day’s queue are Vance &amp; Holloway estimates so a phone can compare a local quant with the DeepSeek-V4.1-Flash FP8 API reference (index 83.4). Nothing on this page loads a model, calls an API, or reads a client file.</p>
+    <noscript>
+      <p>JavaScript filters the snapshot, draws the Pareto scatter, and runs the workload comparison. Without it, the lesson is the same: Muse Glimmer 1.5 NVFP4 scores 70.25 in about 21 GB unified (20 GB VRAM), Q8_0 hits 77.1 in 34.7 GB unified, DeepSeek-V4.1-Flash UD-IQ1_S drops from 82.65 to 76.5 while output tokens rise from 57,463 to 82,820, and NemoChonk-Nano-95B burns about 351,825 output tokens and 134.7 minutes per task for a 66.0 score.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="hw-title">
+    <h2 id="hw-title">Hardware and memory tier</h2>
+    <p>Pick a Vance &amp; Holloway machine, or slide a custom memory budget. Unified memory is one pool (Macs and similar). Discrete VRAM is the GPU figure; embedding tables can sit in system RAM and do not count toward VRAM. API rows have no local memory figure and stay off the fit list.</p>
+    <div class="samples" id="hw-presets" role="group" aria-label="Hardware presets"></div>
+    <div class="modes" id="memory-mode" role="group" aria-label="Unified memory versus discrete VRAM"></div>
+    <label for="memory-gb">Memory budget <output id="memory-out" for="memory-gb">24</output> GB</label>
+    <input id="memory-gb" type="range" min="8" max="400" step="1" value="24" aria-describedby="memory-hint">
+    <p id="memory-hint" class="hint">Slide from 8 GB to 400 GB. The live Pareto frontier uses the models that fit this budget on the active memory mode.</p>
+    <div id="hw-live" class="livebar">
+      <p id="hw-status"></p>
+    </div>
+    <div class="stats" id="hw-stats"></div>
+    <div class="fit-list" id="fit-list"></div>
+    <p id="hw-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="plot-title">
+    <h2 id="plot-title">Pareto scatter: intelligence versus cost of running</h2>
+    <p>Each dot is a local run that fits the current memory budget. Grey API dots stay as reference when the X axis is tokens or minutes. The polyline is the live Pareto frontier: no other plotted local run is both cheaper on X and higher on Y. Tap a dot for the inspector. Hover or select a point to draw its 95% CI whiskers on the index.</p>
+    <div class="modes" id="x-axis" role="group" aria-label="X axis"></div>
+    <div class="modes" id="y-axis" role="group" aria-label="Y axis"></div>
+    <div class="pills" id="family-pills" role="group" aria-label="Family filter"></div>
+    <div class="chart scatter" id="pareto-chart"></div>
+    <div class="inspector" id="inspector" aria-live="polite"></div>
+    <p id="plot-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="quant-title">
+    <h2 id="quant-title">Within-family quant comparator</h2>
+    <p>Pick a family. Each quant is compared with that family’s highest-index local run: memory saved, score delta, and whether aggressive quantization raises output tokens or agent minutes. DeepSeek-V4.1-Flash UD-IQ1_S is the rambling case: index 76.5 versus 82.65, tokens 82,820 versus 57,463.</p>
+    <div class="pills" id="family-compare" role="group" aria-label="Model family"></div>
+    <div id="quant-live" class="livebar">
+      <p id="quant-status"></p>
+    </div>
+    <div class="quant-grid" id="quant-grid"></div>
+    <p id="quant-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="work-title">
+    <h2 id="work-title">Vance &amp; Holloway workload simulator</h2>
+    <p>Pick a firm automation task and daily runs per attorney. The selected local quant is compared with DeepSeek-V4.1-Flash FP8 API (index 83.4) on client-data privacy, hardware fit, daily throughput, and score gap. Capacity starts from leaderboard agent minutes, then applies an illustrative task weight: privilege-log 0.7×, redline 1.0×, eDiscovery 1.45×, on an 8-hour day across 18 attorney workstations.</p>
+    <ol class="hint">
+      <li>Privilege-Log Regex &amp; CLI Audit</li>
+      <li>Contract Redline Diff Pipeline</li>
+      <li>eDiscovery Repo Extraction</li>
+    </ol>
+    <div class="samples" id="task-list" role="group" aria-label="Firm automation tasks"></div>
+    <label for="daily-runs">Daily runs per attorney <output id="runs-out" for="daily-runs">4</output></label>
+    <input id="daily-runs" type="range" min="1" max="24" step="1" value="4" aria-describedby="runs-hint">
+    <p id="runs-hint" class="hint">18 attorneys × daily runs = firm tasks that day. Illustrative estimate, not a docket count.</p>
+    <div id="work-live" class="livebar">
+      <p id="work-status"></p>
+    </div>
+    <div class="compare" id="work-compare"></div>
+    <div class="stats" id="work-stats"></div>
+    <p id="work-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this snapshot is wired</h2>
+    <pre class="formula">Published: 12,000 GPU hours on Hugging Face Jobs
+Published: Index v0.1 = 50% DeepSWE (113) + 50% Terminal-Bench 2.1 (88)
+Published: Pi agent harness v1.10.0 · 262,144 context · 1 attempt · 95% CI
+Published: Muse Glimmer 1.5 NVFP4 70.25 · ~21 GB unified · 20 GB VRAM
+Published: Muse Glimmer 1.5 Q8_0 77.1 · 34.7 GB unified
+Published: DeepSeek UD-Q2_K_XL 82.65 / 57,463 tokens → UD-IQ1_S 76.5 / 82,820 tokens
+Published: NemoChonk-Nano-95B UD-Q4_K_XL 66.0 · 351,825 tokens · 134.7 min
+Fit: min_unified_gb or min_vram_gb ≤ memory budget; API rows drop out
+Pareto: minimize X (memory, tokens, or minutes), maximize Y (index, DeepSWE, or TB 2.1)
+Firm day: 18 attorneys · illustrative 480-minute workstation · daily runs slider</pre>
+    <p>macOS often leaves the GPU about 75% of unified memory, so a Mac may need more RAM than the leaderboard unified figure. This page uses the published min unified and min VRAM numbers as the fit test. Vance &amp; Holloway never ran these agents.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Vance &amp; Holloway Law, the three automation jobs, and the daily-capacity math are fictional. No real client data, secrets, or paid APIs. Index, DeepSWE, Terminal-Bench 2.1, memory, tokens, minutes, and 95% intervals are Local LLM Leaderboard v0.1 snapshot figures, not a Vance &amp; Holloway measurement.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://x.com/NielsRogge/status/2135395429667750331">Source post</a> · <a href="https://openevals-local-llm-leaderboard.static.hf.space/">Local LLM Leaderboard</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
