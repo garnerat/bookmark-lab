@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skyfall Cascade Lab — Maplewood Dental Studio</title>
+<meta name="description" content="Maplewood Dental Studio, a fictional 4-chair family dental practice, simulates Skyfall's local-first macOS computer-use decision cascade so patient charts stay on-device.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a5f6b'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Maplewood Dental Studio, a fictional 4-chair family dental practice</p>
+    <h1>Skyfall Cascade Lab</h1>
+    <p class="lede">Patient charts hold sensitive PHI. A desktop agent that uploads every screenshot is a non-starter. Skyfall keeps screen frames and inference on the Apple Neural Engine, then asks before it acts in an app.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/KamilPyc/status/2135131770118909999">@KamilPyc</a>:</p>
+    <blockquote>
+      <p>I built an open-source computer-use agent that controls your Mac in as little as 82ms.</p>
+      <p>100% local on Apple's Neural Engine. 2-3x faster than leading open-source cloud based solution. $0 to run Skydive alternative, no cloud, nothing leaves your Mac.</p>
+    </blockquote>
+    <p>Skyfall is the open-source, local-first macOS computer-use agent at <a href="https://github.com/PycKamil/skyfall">PycKamil/skyfall</a>. It runs Gemma 4 E2B on the Apple Neural Engine via LiteRT-LM, with zero cloud calls after the model download. The practice, the chart for Maya Patel, and the staff names Jordan Brooks, Elena Alvarez, and Dr. Lin are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Interactive simulation">
+    <p><strong>Interactive browser simulation, grounded in Skyfall’s published README and M4 Pro benchmarks.</strong> Nothing on this page loads Gemma, walks a real Accessibility tree, or reads a patient chart. Instant-layer hits, router thresholds, AX / OCR / vision timings, irreversible-word confirms, and the 2026-12-21 M4 Pro speed table come from the Skyfall README and <code>bench/results/RESULTS.md</code>. Route and click probabilities on this page are scripted so a phone can watch the cascade. Cloud baseline numbers come from the cloud agent’s own published benchmark on a different Mac (M1 Pro, 20 runs), as an indication rather than a head-to-head race.</p>
+    <noscript>
+      <p>JavaScript runs the cascade simulator and the latency bars. Without it, the lesson is the same: rules answer scroll, find, and closed-menu commands in about a millisecond, Gemma 4 E2B stays on the Neural Engine, and delete / submit never auto-act.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="cascade-title">
+    <h2 id="cascade-title">Decision cascade simulator</h2>
+    <p>Maplewood’s front-desk Mac shows a made-up chart window. Pick a command or type one. The cascade tries the instant layer first, then the router, then AX / OCR, then vision. Guardrails can still stop the click.</p>
+    <ol class="hint">
+      <li>Instant layer (&lt;1 ms, 0 model calls): phrase grammar, <code>keymap.json</code>, exact AX label, <code>ClosedMenus.swift</code>, <code>Corrections.swift</code>.</li>
+      <li>Router (~220–250 ms TTFT at 1,024-token prefill): 8 routes, best wins at P ≥ route-threshold (Balanced default 0.8).</li>
+      <li>AX tree click and on-device OCR (~290 ms), with shuffled-tree check and <code>TreeFreshness</code>.</li>
+      <li>Vision grounding (1,154 ms cold / 381 ms with <code>VisionCache</code>). An explicit “click the …” fallback always asks.</li>
+    </ol>
+
+    <div class="samples" id="preset-list" role="group" aria-label="Preset commands"></div>
+    <label for="command-input">Free-text command</label>
+    <div class="command-row">
+      <input id="command-input" type="text" maxlength="160" autocomplete="off" spellcheck="false" placeholder="Scroll down" aria-describedby="command-hint">
+      <button type="button" id="run-btn">Run cascade</button>
+    </div>
+    <p id="command-hint" class="hint">Try a preset, or type a short request such as <code>find</code>, <code>open Billing</code>, or <code>click the tooth-chart icon</code>.</p>
+
+    <h3>Cascade controls</h3>
+    <div class="modes" id="confidence-mode" role="group" aria-label="Confidence preset"></div>
+    <p id="threshold-readout" class="prompt"></p>
+    <div class="toggles">
+      <label class="toggle"><input id="vision-cache" type="checkbox"> VisionCache (cold 1,154 ms vs cached 381 ms)</label>
+      <label class="toggle"><input id="tree-fresh" type="checkbox" checked> TreeFreshness AX cache (warm 0 ms vs cold 37 ms)</label>
+      <label class="toggle"><input id="password-prompt" type="checkbox"> macOS Password Prompt Active (SystemPrompts halt)</label>
+    </div>
+    <div class="modes" id="permission-mode" role="group" aria-label="Permission mode"></div>
+
+    <div class="desk">
+      <div class="mac" id="mac-window" aria-label="Mock Maplewood Dental Studio window">
+        <div class="mac-bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <strong>Maplewood Dental Studio</strong>
+        </div>
+        <div class="mac-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><em>closed menu · Export as PDF</em></div>
+        <div class="mac-tabs">
+          <span data-target="tab-chart" class="chip">Chart</span>
+          <span data-target="tab-schedule" class="chip">Schedule</span>
+          <span data-target="tab-billing" class="chip">Billing</span>
+        </div>
+        <div class="chart-head">
+          <p><strong>Patel, Maya</strong> · Chart MDS-1842 · hygiene with Elena Alvarez</p>
+          <p class="hint">Front desk Jordan Brooks · dentist Dr. Lin · 4 chairs</p>
+        </div>
+        <div class="chart-notes" data-target="chart-notes" id="chart-notes">
+          <p>12 Mar · bitewing recall. Next visit: 6-month cleaning.</p>
+          <p>04 Jun · Elena Alvarez noted mild staining on 19.</p>
+          <p>18 Sep · Dr. Lin reviewed the molar film. Watch distal of 30.</p>
+          <p>02 Dec · insurance intake waiting on coverage check.</p>
+          <p>Today · Jordan Brooks queued the claim packet.</p>
+        </div>
+        <div class="mac-actions">
+          <span data-target="pass-lin" class="ax-btn">Pass to Dr. Lin</span>
+          <span data-target="verify-coverage" class="ocr-btn" title="Drawn control, not in the AX tree">Verify Coverage</span>
+        </div>
+        <div class="icons">
+          <span data-target="molar-xray" class="icon" title="Visual-only icon">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="3" fill="#1a2430"/><path d="M16 30c2-8 4-12 8-12s6 4 8 12" fill="none" stroke="#d7eef2" stroke-width="2"/><circle cx="24" cy="20" r="3" fill="#9fd0d8"/></svg>
+            molar X-ray
+          </span>
+          <span data-target="tooth-chart" class="icon" title="Visual-only icon">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="16" cy="18" r="6" fill="#f4efe4" stroke="#1a5f6b"/><circle cx="32" cy="18" r="6" fill="#f4efe4" stroke="#1a5f6b"/><circle cx="16" cy="32" r="6" fill="#f4efe4" stroke="#1a5f6b"/><circle cx="32" cy="32" r="6" fill="#cfe4e8" stroke="#1a5f6b"/></svg>
+            tooth chart
+          </span>
+        </div>
+        <div class="mac-actions">
+          <span data-target="submit-claim" class="ax-btn warn">Submit claim</span>
+          <span data-target="delete-chart" class="ax-btn bad">Delete chart</span>
+          <span data-target="export-pdf" class="menu-ghost">File › Export as PDF</span>
+        </div>
+        <div class="password-sheet" id="password-sheet" hidden>
+          <p><strong>macOS</strong></p>
+          <p>Maplewood Dental Studio wants to use Accessibility.</p>
+          <p class="hint">Password · ••••••••</p>
+        </div>
+      </div>
+
+      <div class="trace-col">
+        <div id="cascade-live" class="livebar">
+          <p id="cascade-status">Pick a command to light a cascade stage.</p>
+        </div>
+        <div class="privacy" id="privacy-readout">
+          <p><strong>0 B uploaded · Apple Neural Engine</strong></p>
+          <p class="hint">~1.4 MB PHI screenshot/turn if sent to cloud</p>
+        </div>
+        <ol class="stages" id="stage-list"></ol>
+        <div class="stats" id="latency-stats"></div>
+        <div id="route-bars" class="bars" aria-label="Route confidence"></div>
+        <div id="element-bars" class="bars" aria-label="Element confidence"></div>
+        <p id="cascade-note" class="outcome" role="status"></p>
+        <div class="confirm" id="confirm-card" hidden>
+          <h3>Skyfall confirmation</h3>
+          <p id="confirm-copy"></p>
+          <div class="confirm-actions">
+            <button type="button" data-confirm="once">Allow Once</button>
+            <button type="button" data-confirm="always">Always Allow</button>
+            <button type="button" data-confirm="show">Just Show Me</button>
+            <button type="button" data-confirm="stop" class="stop">Stop</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="latency-title">
+    <h2 id="latency-title">Local vs cloud latency explorer</h2>
+    <p>Published M4 Pro numbers from 2026-12-21, release build, 30 runs per scenario. Toggle VisionCache to drop the click scenario from 1,154 ms cold to 381 ms. Everyday suite: 10/11 <code>CORRECT_INSTANT</code> (1 not measurable in preview). <code>gemma-4-E2B-skyfall</code> on M4 Pro: 51–56 tok/s decode, 4,500–5,400 tok/s prefill (1,024 tok), 0.22–0.25 s TTFT, ~3.2 GB model.</p>
+    <label class="toggle"><input id="latency-vision-cache" type="checkbox"> VisionCache for the click bar</label>
+    <div class="latency" id="latency-chart"></div>
+    <p class="hint">Cloud baseline p50 values: search 1,194 ms, find 1,170 ms, scroll 6 ms, click 1,660 ms, answer 1,200 ms first text. Skyfall answer is the full answer at 2,037 ms. The cloud agent measured a simulated app with replayed model delays on an Apple M1 Pro; Skyfall timed tree parse to first proposed action on an Apple M4 Pro. Read the bars as an indication, not a race.</p>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this cascade is wired</h2>
+    <pre class="formula">Published: Gemma 4 E2B Skyfall · LiteRT-LM · Apple Neural Engine · ~3.2 GB
+Published: route-threshold default 0.8 · click threshold default 0.9
+Published: M4 Pro 2026-12-21 · search 0/0 · find 1/1 · scroll 1/1 ms
+Published: click vision 1,154/1,181 ms cold · 381 ms with --vision-cache
+Published: answer 2,037/2,139 ms full answer · cloud first text ~1,200 ms
+Published: TreeFreshness AX walk 37 ms → 0 ms · 0 bytes screen egress
+Guardrail: delete / submit / empty trash → needs_confirmation even at P = 1.0
+Guardrail: SystemPrompts halt while a password or permission sheet is up
+Demo: Maplewood Dental Studio chart, staff, and route probabilities are made up</pre>
+    <p>Skyfall rejects hosted inference and non-loopback endpoints. Per-app permission modes are Ask per app (Allow Once / Always Allow / Just Show Me), Just Show Me, and Always Allow. Irreversible actions still confirm under Always Allow.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Maplewood Dental Studio, Maya Patel, Jordan Brooks, Elena Alvarez, Dr. Lin, and every chart line on this page are fictional. No real patient, staff, or financial data. Cascade timings and guardrails follow the Skyfall README; this tab does not run the Mac app.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://github.com/PycKamil/skyfall">PycKamil/skyfall</a> · <a href="https://x.com/KamilPyc/status/2135131770118909999">Source post</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
