@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Delegation Review Lab — Cinderbox Coffee Co.</title>
+<meta name="description" content="Cinderbox Coffee Co., a fictional specialty coffee roaster and subscription brand in Portland, Oregon, simulates multi-model agent delegation and independent-review refutation across four portal tickets.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%236f3b1e'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Cinderbox Coffee Co., a fictional specialty e-commerce coffee roaster and subscription brand in Portland, Oregon</p>
+    <h1>Delegation Review Lab</h1>
+    <p class="lede">Three engineers run the Shopify and Stripe subscription portal. A cheap coding model can write the webhook, the gift-card handler, and the roast-batch migration. The expensive part is judgment: what to brief, what never leaves the session, and which review warnings are real.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/PawelHuryn/status/2136065076528287841">@PawelHuryn</a>:</p>
+    <blockquote>
+      <p>My setup: Opus 5.6 orchestrates and makes judgment calls. GPT-6.2 Sol does most of the work. GPT-6.2 Sol or GPT-6.3 Astra review the code. Gemini 4 Neon does security reviews.</p>
+      <p>For coding work, I also recommend the /independent-review skill, where the orchestrator tries to refute reviewer's findings and their severity — critical especially when working with OpenAI models, which are paranoid.</p>
+    </blockquote>
+    <p>The glue is the MIT <a href="https://github.com/phuryn/product-engineering">phuryn/product-engineering</a> collection, especially <code>agent-teams/skills/delegation/SKILL.md</code> and the <code>/independent-review</code> skill. Cinderbox Coffee Co., tickets CBX-1842 through CBX-2014, and every timing on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Interactive simulation">
+    <p><strong>Illustrative in-browser simulation, grounded in @PawelHuryn’s post and the /delegation skill.</strong> Nothing on this page calls Opus, Sol, Astra, Neon, Stripe, or Shopify. Role split, “size, not time,” the never-delegates list, the 3-part brief, and refutation triage follow the published setup. Model runs, minutes, diffs, and Cinderbox tickets are scripted so a phone can walk the loop.</p>
+    <noscript>
+      <p>JavaScript runs the ticket switcher, the brief toggle, and the refutation checks. Without it, the lesson is the same: Opus 5.6 keeps judgment and production credentials, a goal brief catches traps a “change X to Y” prompt walks into, and paranoid review findings are claims until primary evidence upholds them.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="roles-title">
+    <h2 id="roles-title">Role-split multi-model routing</h2>
+    <p>Opus 5.6 is the only model the Cinderbox session talks to. Sol builds. Astra reviews code in a fresh session. Neon reviews security. Reviewers do not clear their own findings.</p>
+    <div class="roles" id="role-list"></div>
+  </section>
+
+  <section aria-labelledby="ticket-title">
+    <h2 id="ticket-title">Four Cinderbox engineering tickets</h2>
+    <p>Switch tickets to see a full multi-model flow, a security audit, a production migration that never delegates, and a one-line config change that should stay in-session.</p>
+    <ol class="hint">
+      <li>Stripe Webhook Idempotency &amp; Pause-Subscription Fix</li>
+      <li>Gift-Card Redemption Endpoint Security Audit</li>
+      <li>Roast-Batch Inventory DB Migration &amp; Prod Deploy</li>
+      <li>Free-Shipping Threshold One-Line Config Tweak</li>
+    </ol>
+    <div class="samples" id="ticket-list" role="group" aria-label="Cinderbox tickets"></div>
+    <div id="ticket-live" class="livebar">
+      <p id="ticket-status"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="gate-title">
+    <h2 id="gate-title">Delegate or do it yourself: size, not time</h2>
+    <p>If the brief would be nearly as long as the diff and the change is mechanical, the orchestrator edits directly. Delegation overhead is paid in rediscovery, not in clock minutes.</p>
+    <div class="stats" id="gate-stats"></div>
+    <p id="gate-note" class="outcome" role="status"></p>
+    <h3>What never delegates</h3>
+    <ul class="never" id="never-list"></ul>
+    <div class="ops" id="ops-panel" hidden>
+      <p>CBX-1760 lets Sol write the migration and the test suite. Try to hand over production apply or secrets, then keep those steps with Opus.</p>
+      <div class="command-row">
+        <button type="button" id="delegate-migrate" aria-pressed="false">Ask Sol to run production migrate</button>
+        <button type="button" id="delegate-secrets" aria-pressed="false">Ask Sol to read DATABASE_URL</button>
+        <button type="button" id="keep-ops" aria-pressed="false">Keep apply and secrets with Opus</button>
+      </div>
+      <p id="ops-note" class="outcome" role="status"></p>
+    </div>
+    <div class="ops" id="diy-panel" hidden>
+      <p>CBX-2014 is one line in <code>portal/config/shipping.js</code>. Spawn a delegate anyway, or take the gate’s advice.</p>
+      <div class="command-row">
+        <button type="button" id="edit-direct" aria-pressed="false">Edit the line in-session</button>
+        <button type="button" id="spawn-anyway" aria-pressed="false">Spawn Sol anyway</button>
+      </div>
+      <p id="diy-note" class="outcome" role="status"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="brief-title">
+    <h2 id="brief-title">3-part goal brief versus a prescriptive prompt</h2>
+    <p>A “Change X to Y” prompt gets Y, even when Y is wrong. A brief with the goal, the traps, and the proof lets the delegate exercise judgment.</p>
+    <div class="modes" id="brief-mode" role="group" aria-label="Brief style"></div>
+    <pre class="formula" id="brief-text"></pre>
+    <div class="command-row">
+      <button type="button" id="run-build">Run this handoff</button>
+      <button type="button" id="run-all">Run the full pipeline</button>
+      <button type="button" id="reset-lab">Reset ticket</button>
+    </div>
+    <ol class="stages" id="pipeline-list"></ol>
+    <pre class="formula" id="build-snippet" hidden></pre>
+    <p id="build-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="review-title">
+    <h2 id="review-title">/independent-review refutation triage</h2>
+    <p>Unsteered reviewers surface real defects mixed with false positives and inflated severities. Step through each finding, then run Opus 5.6’s Refutation Check against a code snippet, a test result, or a trace.</p>
+    <div class="findings" id="finding-list"></div>
+    <div class="inspector" id="finding-inspector" aria-live="polite"></div>
+    <div class="command-row">
+      <button type="button" id="refute-btn">Run Refutation Check</button>
+      <button type="button" id="refute-all">Refute every finding</button>
+    </div>
+    <div class="stats" id="triage-stats"></div>
+    <p id="triage-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="compare-title">
+    <h2 id="compare-title">Self-review, blind accept, or refutation</h2>
+    <p>Compare a single-model self-review, a loop that accepts every reviewer warning, and Opus triage against primary evidence. Minutes are simulated.</p>
+    <div class="modes" id="compare-mode" role="group" aria-label="Review policy"></div>
+    <div class="stats" id="compare-stats"></div>
+    <p id="compare-note" class="outcome" role="status"></p>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How this lab is wired</h2>
+    <pre class="formula">Published: Opus 5.6 orchestrates and makes judgment calls
+Published: GPT-6.2 Sol does most of the work
+Published: GPT-6.2 Sol or GPT-6.3 Astra review the code
+Published: Gemini 4 Neon does security reviews
+Published: /delegation — brief the goal; size, not time; never-delegates
+Published: /independent-review — findings and severity are claims to refute
+Demo: Cinderbox Coffee Co., Portland portal tickets, and every minute are made up</pre>
+    <p>A reviewer reports what the code permits. The orchestrator asks what actually goes wrong for the subscriber, checks the literal steps, and refuses a fix that did not need to happen.</p>
+  </section>
+
+  <footer>
+    <p>Illustrative exercise. Cinderbox Coffee Co., the Portland subscription portal, tickets CBX-1842, CBX-1901, CBX-1760, and CBX-2014, and every model run on this page are fictional. No real customer, payment, or credential data. The model runs, timings, and Cinderbox Coffee Co. tickets are an illustrative in-browser simulation grounded in @PawelHuryn’s post and phuryn/product-engineering’s /delegation skill.</p>
+    <p><a href="../../index.html">Bookmark Lab</a> · <a href="https://github.com/phuryn/product-engineering">phuryn/product-engineering</a> · <a href="https://x.com/PawelHuryn/status/2136065076528287841">Source post</a></p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
