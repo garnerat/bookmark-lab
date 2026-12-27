@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Traffic Gap Lab — Hollow Oak Inn</title>
+<meta name="description" content="Hollow Oak Inn, a fictional 12-room boutique bed-and-breakfast in Asheville, NC, compares JavaScript pixel analytics with CDN access logs so AI crawlers, live assistant fetches, and headless agent browsers are no longer invisible.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%235c3b22'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Hollow Oak Inn, a fictional 12-room boutique bed-and-breakfast in Asheville, NC</p>
+    <h1>Agent Traffic Gap Lab</h1>
+    <p class="lede">A JavaScript pixel only counts visitors who run the page script. Training crawlers, live assistant fetches, and headless agent browsers still hit <code>/rates</code>, <code>/faq</code>, and <code>/book</code>. They show up in the CDN log. This page classifies those lines and puts the pixel view next to the CDN view.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/DaveRichardsP/status/2136113800046854644">@DaveRichardsP</a>, replying to <a href="https://x.com/marclou/status/2136066614290436407">@marclou</a>:</p>
+    <blockquote>
+      <p>How are you handling agent traffic now? The agents will not trigger your pixel so much of your traffic is not being captured. We started using the CDN for analytics because of this gap.</p>
+    </blockquote>
+    <p>The quoted post is from Marc Lou, who runs DataFast. On the 362 sites he tracks, ChatGPT sent 27× as much referral traffic as Claude (8M vs 297K pageviews), and per 1,000 pageviews Claude referrals earned about 80% more revenue. Those figures stay on the source posts. The inn, the rooms, and every log line below are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Synthetic example data">
+    <p><strong>Synthetic example data.</strong> The sample log is generated in this browser with a seeded random number generator. It is labeled in the file header. A log you paste or drop is read on this device only. Nothing is uploaded, and there is no account, pixel, or tracker on this page.</p>
+    <noscript>
+      <p>JavaScript generates the sample log, runs the classifier, and draws the pixel-versus-CDN comparison. Without it, the lesson is the same: agents that skip the pixel still appear in CDN access logs, and a user-agent table is enough to start sorting them.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="log-title">
+    <h2 id="log-title">Sample log, paste box, and file drop</h2>
+    <p>The sample is about 1,600 combined-format lines: humans, search bots, AI training crawlers, live assistant fetches, and a few headless agent browsers. Paste your own lines or drop a <code>.log</code> or <code>.txt</code> file. The same classifier runs on both.</p>
+    <div class="command-row">
+      <button type="button" class="primary" id="load-sample">Load synthetic sample</button>
+      <button type="button" id="analyze">Classify this log</button>
+      <button type="button" id="clear-log">Clear</button>
+    </div>
+    <div class="drop" id="drop" tabindex="0">
+      <p>Drop a log file here, or choose one. Processing stays in the browser.</p>
+      <label class="file-label" for="file">Choose a log file</label>
+      <input id="file" type="file" accept=".log,.txt,text/plain">
+    </div>
+    <p id="file-note" class="hint" hidden></p>
+    <label class="log-label" for="log">Access log</label>
+    <textarea id="log" spellcheck="false" placeholder="203.0.113.10 - - [26/Dec/2026:09:14:12 -0500] &quot;GET /rates HTTP/1.1&quot; 200 8420 &quot;-&quot; &quot;Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot&quot;"></textarea>
+    <p id="parse-note" class="hint" role="status"></p>
+  </section>
+
+  <section aria-labelledby="rules-title">
+    <h2 id="rules-title">Classification rules</h2>
+    <p>Each row is a regular expression matched against the user agent, first match wins. Edit a pattern or a category, then classify again. Unmatched lines fall through to Unknown. Humans referred from <code>chatgpt.com</code>, <code>claude.ai</code>, or <code>perplexity.ai</code> stay Human; the referrer is used only for the AI-referred session count.</p>
+    <div class="command-row">
+      <button type="button" id="add-rule">Add a rule</button>
+      <button type="button" id="reset-rules">Reset default rules</button>
+    </div>
+    <p id="rule-note" class="hint" role="status"></p>
+    <div class="table-wrap">
+      <table class="rules" id="rules-table">
+        <thead>
+          <tr>
+            <th scope="col">Regex</th>
+            <th scope="col">Category</th>
+            <th scope="col">Note</th>
+            <th scope="col"><span class="sr-only">Remove</span></th>
+          </tr>
+        </thead>
+        <tbody id="rules-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="compare-title">
+    <h2 id="compare-title">Pixel view vs CDN view</h2>
+    <p>The pixel view counts human HTML pageviews, the hits a browser tag would see. The CDN view counts every parsed request. Search bots, AI crawlers, live fetches, agent browsers, assets, and unknown clients stay off the pixel.</p>
+    <div id="results" aria-live="polite">
+      <p class="hint">Load the sample or paste a log to compare the two views.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="todo-title">
+    <h2 id="todo-title">What to do with this</h2>
+    <p>For a 12-room inn, the useful next steps are small and specific.</p>
+    <ul class="todo">
+      <li>Make <code>/rates</code> and <code>/faq</code> readable without running scripts. Agents that never fire the pixel still quote those pages to guests who later book.</li>
+      <li>Consider an <code>llms.txt</code> that points assistants at rooms, rates, the fall-foliage package, parking, and how to book.</li>
+      <li>Decide a <code>robots.txt</code> policy per bot type: training crawlers, live user fetches, and ordinary search are different jobs. A live ChatGPT-User fetch is a guest asking a question, not a bulk crawl.</li>
+      <li>Track AI-referred bookings. Human sessions that arrive from ChatGPT, Claude, or Perplexity still fire the pixel; keep that referrer next to the reservation, not only in a traffic total.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="tech-title">
+    <h2 id="tech-title">Technical note</h2>
+    <p>A JavaScript pixel runs only after a browser downloads the page, executes the tag, and usually allows cookies or local storage. GPTBot, ClaudeBot, ChatGPT-User, Claude-User, and most other documented agents fetch HTML and leave, so the CDN or origin log is the record that still exists. User-agent strings are easy to copy, so a matching regex is a first sort, not proof. Before you block or trust a named bot, check reverse DNS or the operator’s published IP ranges. Headless agent browsers can look like Chrome until a token such as HeadlessChrome or Playwright appears, and some of them can run JavaScript; this lab still treats those tokens as invisible to the pixel so the gap stays visible.</p>
+  </section>
+
+  <footer>
+    <p>Sources: <a href="https://x.com/DaveRichardsP/status/2136113800046854644">@DaveRichardsP on agent traffic and pixels</a> and <a href="https://x.com/marclou/status/2136066614290436407">@marclou on ChatGPT vs Claude referral traffic</a>. Hollow Oak Inn is fictional.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
