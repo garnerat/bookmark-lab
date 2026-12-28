@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tailnet ACL Audit Lab — Maple Paw Veterinary Clinic</title>
+<meta name="description" content="Maple Paw Veterinary Clinic, a fictional small veterinary clinic, audits a Tailscale-style tailnet policy and shows the blast radius if the internet-exposed agent server is compromised.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f5d50'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Maple Paw Veterinary Clinic, a fictional small veterinary clinic</p>
+    <h1>Tailnet ACL Audit Lab</h1>
+    <p class="lede">The clinic runs an appointment-reminder and intake bot on a cloud VPS. That VPS sits on the same Tailscale tailnet as the front-desk PC, the vet’s laptop, the owner’s phone, a NAS of patient records and X-rays, and an office router that can advertise the clinic LAN. A new tailnet starts allow-all. This page evaluates a simplified policy and shows who can reach whom.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/MagNornsX/status/2136739405750538608">@MagNornsX</a>:</p>
+    <blockquote>
+      <p>Warning: if you use Tailscale to put the cloud server that runs your AI agent on the same network as a home computer and NAS, check the access rules now. A new Tailscale network defaults to allow-all, so every device can reach every port of every other device.</p>
+      <p>If the internet-exposed agent server is compromised, an attacker can pivot over Tailscale to the NAS file share and admin panel, and to SSH on the home computer. If a gateway has an approved subnet route, the LAN behind it is exposed too, including devices that never joined Tailscale.</p>
+      <p>Delete the default allow-all rule. Tailscale has no explicit deny; anything not allowed is blocked. Write one-way grants only. Tag the public cloud server so it can be reached and cannot start connections. Do not approve subnet routes unless you need them. Then have the policy restated as who can reach whom.</p>
+    </blockquote>
+    <p>The quoted post is a translation of the Chinese original. The clinic, the devices, and every 100.64.x and 192.168.40.x address on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Simplified teaching model">
+    <p><strong>Simplified teaching model, not an official Tailscale validator.</strong> This page reads a HuJSON-ish policy in the browser: <code>//</code> comments, <code>/* */</code> comments, and trailing commas are tolerated. It models directional allow rules, tags, groups, <code>autogroup:member</code>, <code>autogroup:tagged</code>, and approved subnet routes. It does not model Tailscale SSH, postures, grants application capabilities, exit nodes, or shared nodes. Nothing is uploaded. There is no tracker, account, or API key.</p>
+    <noscript>
+      <p>JavaScript parses the policy, builds the reachability matrix, and scores blast radius. Without it, the lesson is the same: delete allow-all, write one-way grants, tag the public agent server, and leave unused subnet routes unapproved.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="policy-title">
+    <h2 id="policy-title">Policy editor and presets</h2>
+    <p>The left side is the clinic policy. Load a preset, edit the JSON, then evaluate. Device tags, users, listening ports, and approved subnet routes live in the same document so a tag or route change re-runs the audit.</p>
+    <div class="command-row">
+      <button type="button" class="primary" id="load-allow-all">Load default allow-all</button>
+      <button type="button" id="load-hardened">Load hardened</button>
+      <button type="button" id="load-half">Load half-fixed</button>
+      <button type="button" id="evaluate">Evaluate policy</button>
+    </div>
+    <div class="split">
+      <div class="panel">
+        <label class="log-label" for="policy">Tailnet policy</label>
+        <textarea id="policy" spellcheck="false" autocomplete="off"></textarea>
+        <p id="parse-note" class="hint" role="status"></p>
+      </div>
+      <div class="panel" id="summary-panel">
+        <h3>Audit snapshot</h3>
+        <div class="stats" id="stats"></div>
+        <p id="severity-line" class="hint"></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="blast-title">
+    <h2 id="blast-title">Blast radius if the agent server is compromised</h2>
+    <p>Assume an attacker already controls <code>agent-vps</code>, the internet-exposed reminder bot. The score counts devices and sensitive ports that host can still open, including LAN devices behind an approved subnet route.</p>
+    <div id="blast" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="findings-title">
+    <h2 id="findings-title">Findings</h2>
+    <p>Each finding is a plain-English reading of the current policy. Apply fix edits the JSON and evaluates again. Comments are dropped when a fix rewrites the document.</p>
+    <div id="findings"></div>
+  </section>
+
+  <section aria-labelledby="matrix-title">
+    <h2 id="matrix-title">Reachability matrix</h2>
+    <p>Rows from the agent server are highlighted. A cell lists the listening ports this simplified model says are allowed.</p>
+    <div class="table-wrap">
+      <table class="matrix" id="matrix">
+        <thead>
+          <tr>
+            <th scope="col">From</th>
+            <th scope="col">To</th>
+            <th scope="col">Ports</th>
+          </tr>
+        </thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="graph-title">
+    <h2 id="graph-title">Who can reach whom</h2>
+    <p>Edges follow allowed connections. Red is a path that starts at the agent server toward a sensitive port or the clinic LAN. Amber is another sensitive grant. Green is ordinary staff access.</p>
+    <div class="graph-wrap">
+      <svg id="graph" viewBox="0 0 520 360" width="520" height="360" role="img" aria-label="Maple Paw tailnet reachability graph"></svg>
+    </div>
+    <p class="hint">On a narrow screen, swipe the graph sideways.</p>
+    <ol class="restatement" id="restatement"></ol>
+  </section>
+
+  <section aria-labelledby="todo-title">
+    <h2 id="todo-title">What to do with this</h2>
+    <ul class="todo">
+      <li>Open the real Access controls page and look for a grant whose <code>src</code>, <code>dst</code>, and <code>ip</code> are all <code>*</code>.</li>
+      <li>Delete that allow-all rule. Then write one-way grants: clinic laptops and phones may reach the VPS and the NAS. Write nothing that lets the VPS reach clinic devices.</li>
+      <li>Put the public VPS on <code>tag:agent-server</code> so it can be reached on the bot port and cannot inherit staff rights.</li>
+      <li>Leave the office router subnet route unapproved unless someone truly needs the printer or X-ray workstation from the tailnet.</li>
+      <li>Read the restatement out loud: who can reach whom, on which ports.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="tech-title">
+    <h2 id="tech-title">Technical note</h2>
+    <p>Tailscale access rules are directional and deny-by-default once an <code>acls</code> or <code>grants</code> section exists. Omitting both sections, or leaving the shipped allow-all grant, lets every tailnet device talk to every other device. Tagging a machine replaces its user identity, so a staff group no longer includes it. <code>autogroup:member</code> covers user-owned devices; <code>autogroup:tagged</code> covers tagged ones. An approved subnet route injects LAN prefixes into client routing tables; ACL rules still decide who may use those prefixes. Confirm a real policy with Tailscale’s own editor and tests. This lab is a classroom sketch.</p>
+    <p>Docs: <a href="https://tailscale.com/docs/features/access-control/acls">Manage permissions using ACLs</a>, <a href="https://tailscale.com/docs/reference/syntax/policy-file">tailnet policy file syntax</a>, and <a href="https://tailscale.com/docs/features/subnet-routers">subnet routers</a>.</p>
+  </section>
+
+  <footer>
+    <p>Sources: <a href="https://x.com/MagNornsX/status/2136739405750538608">@MagNornsX on Tailscale allow-all and agent-server blast radius</a>, <a href="https://tailscale.com/docs/reference/examples/acls">Tailscale ACL examples</a>, and <a href="https://tailscale.com/docs/reference/examples/grants">Tailscale grant examples</a>. Maple Paw Veterinary Clinic is fictional.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
