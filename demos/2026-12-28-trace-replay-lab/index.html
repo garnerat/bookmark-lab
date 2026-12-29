@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trace Replay Lab — Fernbrook Scheduling</title>
+<meta name="description" content="Fernbrook Scheduling, a fictional 9-person SaaS startup, replays a toy inference scheduler on a synthetic queueing test and a synthetic coding-agent trace, and sees a wait-for-short-requests change win on the microbenchmark and lose on the replay.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f4d6b'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Fernbrook Scheduling, a fictional 9-person SaaS startup that makes scheduling software for field crews</p>
+    <h1>Trace Replay Lab</h1>
+    <p class="lede">Fernbrook self-hosts an open-weight coding model on a couple of rented GPUs for its in-house coding agents. An engineer let a coding agent hillclimb the inference scheduler. The agent found a change that waits for late short requests before the next chunked-prefill chunk. On a synthetic queueing test the change looked ready to ship. On a replay of multi-turn coding episodes it made the service worse.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/Suhail/status/2135823514016022969">@Suhail</a>:</p>
+    <blockquote>
+      <p>We're excited to announce TraceBench: A new inference benchmark with 5,000 coding episodes from our production traffic and the code to replay them so you can improve your own systems.</p>
+    </blockquote>
+    <p>Particle’s write-up is <a href="https://particle.ai/blog/tracebench-agentic">TraceBench Agentic: An inference benchmark built for hillclimbing</a>. Fernbrook, the engineer, the rented GPUs, and every request on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Toy simulation">
+    <p><strong>Toy simulation with synthetic data, not TraceBench data.</strong> This page does not download TraceBench, run a model, or measure a GPU. Token counts, timings, prefix ids, and both workloads are generated in the browser. The Particle numbers below are quoted from the write-up. Every other millisecond and tok/s figure is from this toy server. Nothing is uploaded. There is no account, tracker, or API key.</p>
+    <noscript>
+      <p>JavaScript runs the toy scheduler, draws the charts, and fills the metric tables. Without it, the lesson is the same: a scheduler change that cuts short-request p99 TTFT on a synthetic queueing test can still raise p99 TTFT, raise time per output token, and cut throughput on a replay of dependent coding-agent turns.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="facts-title">
+    <h2 id="facts-title">What TraceBench Agentic is</h2>
+    <p>These are the write-up facts this lab uses. The simulator does not try to reproduce them.</p>
+    <ul class="facts">
+      <li>TraceBench Agentic is an inference benchmark with 5,000 sequential coding-agent episodes from six weeks of production traffic, plus a replay runner.</li>
+      <li>Traces keep token counts, timing, dependencies between turns, and which prompts share a prefix. Original text is removed. Synthetic token IDs are generated in their place.</li>
+      <li>Episodes are grouped into 25 windows that preserve relative start times. The release has 122,793 requests in total.</li>
+      <li>Motivating example: a scheduler change gave the scheduler one more chance to pick up short requests before launching the next 16K-token chunked-prefill chunk. In a synthetic queueing test, p99 TTFT for short requests fell from 155 to 85 ms (−45%).</li>
+      <li>On a replay of real coding-agent traffic the same change made p99 TTFT worse, 371 → 443 ms (+19.6%). P99 time per output token rose from 9.22 to 11.23 ms. Throughput fell from 5,842 to 5,634 output tok/s (−3.6%). The write-up’s best guess is lost CPU/GPU overlap.</li>
+      <li>Lesson: in an agent hillclimbing loop, a benchmark that rewards the wrong thing leads agents to “optimizations” that hurt real service.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="controls-title">
+    <h2 id="controls-title">Toy server controls</h2>
+    <p>Move a slider and the page reruns both policies on both synthetic workloads. Defaults are tuned so the headline lesson shows up: wait-for-late-shorts wins on the queueing test and loses on the replay.</p>
+    <div class="sliders">
+      <div class="slider">
+        <label for="chunk">Chunk size <output id="chunk-out">16384 tokens</output></label>
+        <input id="chunk" type="range" min="2048" max="32768" step="2048" value="16384">
+      </div>
+      <div class="slider">
+        <label for="prep">CPU batch-prep overhead <output id="prep-out">7.5 ms</output></label>
+        <input id="prep" type="range" min="0" max="20" step="0.5" value="7.5">
+      </div>
+      <div class="slider">
+        <label for="overlap">CPU/GPU overlap <output id="overlap-out">82%</output></label>
+        <input id="overlap" type="range" min="0" max="100" step="1" value="82">
+      </div>
+      <div class="slider">
+        <label for="long">Long-prompt share <output id="long-out">20%</output></label>
+        <input id="long" type="range" min="0" max="45" step="1" value="20">
+      </div>
+      <div class="slider">
+        <label for="episode">Episode length <output id="episode-out">8 turns</output></label>
+        <input id="episode" type="range" min="5" max="12" step="1" value="8">
+      </div>
+      <div class="slider">
+        <label for="arrival">Arrival rate <output id="arrival-out">14 / s</output></label>
+        <input id="arrival" type="range" min="4" max="40" step="1" value="14">
+      </div>
+    </div>
+    <div class="command-row">
+      <button type="button" class="primary" id="rerun">Rerun both workloads</button>
+      <button type="button" id="reset">Reset defaults</button>
+    </div>
+    <p id="run-note" class="hint" role="status"></p>
+  </section>
+
+  <section aria-labelledby="verdict-title">
+    <h2 id="verdict-title">Hillclimb verdict</h2>
+    <div id="verdict" class="verdict" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="queue-title">
+    <h2 id="queue-title">Workload A: synthetic queueing test</h2>
+    <p>Independent arrivals. Most requests are short. The long-prompt share slider sets how often a 32K–64K uncached prompt lands in the queue. TTFT is scored on the short requests, matching the write-up’s queueing-test row. Compare policies inside this workload only.</p>
+    <div id="queue-results"></div>
+  </section>
+
+  <section aria-labelledby="replay-title">
+    <h2 id="replay-title">Workload B: synthetic agent-trace replay</h2>
+    <p>Eighteen made-up coding episodes. Each turn waits for the previous turn to finish, then a tool pause, then sends a longer prompt that shares a growing prefix with the turn before it: tool call, tool result, next request. Episode starts are open-loop. TTFT is scored on every request. Prefix-cache hits are common here, so uncached suffixes are usually smaller than one chunk.</p>
+    <div id="replay-results"></div>
+  </section>
+
+  <section aria-labelledby="trace-title">
+    <h2 id="trace-title">What a TraceBench-style record keeps</h2>
+    <p>A replay record can keep counts, timing, the parent turn, and a shared-prefix id. It does not keep the original prompt or completion text. The rows below are synthetic Fernbrook records from this toy replay, not TraceBench rows.</p>
+    <pre class="trace" id="trace-record" tabindex="0"></pre>
+    <div class="table-wrap">
+      <table class="trace-table">
+        <thead>
+          <tr>
+            <th scope="col">Request</th>
+            <th scope="col">Parent</th>
+            <th scope="col">Input</th>
+            <th scope="col">Output</th>
+            <th scope="col">Shared prefix</th>
+            <th scope="col">Prefix id</th>
+            <th scope="col">Arrival</th>
+          </tr>
+        </thead>
+        <tbody id="trace-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="model-title">
+    <h2 id="model-title">How the toy model works</h2>
+    <ol class="steps">
+      <li>One GPU. Prefill runs at 80 synthetic tokens per millisecond, split into chunks of the chunk-size slider. Decode steps emit one token for each active sequence.</li>
+      <li>A prefix (KV) cache stores finished prefixes by shared-prefix id, up to 180,000 tokens, least-recently-used eviction. A hit prefills only the uncached suffix.</li>
+      <li>While the GPU is busy, the CPU may hide part of the next batch prep. Hidden time is overlap × previous GPU busy time, capped at the CPU prep slider.</li>
+      <li>Baseline commits the next prefill chunk as soon as the GPU is free. A short request that arrives during the current chunk waits behind that already-queued chunk.</li>
+      <li>Wait-for-late-shorts leaves the next chunk uncommitted for 9 ms so a short request can jump the queue. CPU prep of the next batch starts after that decision, so some overlap is lost.</li>
+      <li>Queueing TTFT uses short requests only. Replay TTFT uses every request. Time per output token is (finish − first token) / (output tokens − 1). Throughput is output tokens per wall-clock second of the toy run. Cache hit rate is cached input tokens divided by input tokens.</li>
+    </ol>
+    <p>The 9 ms wait window is a toy constant, not a TraceBench setting. Chunk size mostly moves the queueing test, because replay suffixes after a cache hit are usually smaller than one chunk. Arrival rate is short-request or episode-start pressure, depending on the workload.</p>
+  </section>
+
+  <section aria-labelledby="try-title">
+    <h2 id="try-title">Try it on your own stack</h2>
+    <ul class="todo">
+      <li>Export your own agent logs with token counts, timestamps, parent or dependency ids, and which prompts share a prefix. Leave the raw text out if you can.</li>
+      <li>Replay those traces against the current server and against the candidate scheduler. Score p99 TTFT, time per output token, and throughput on the replay, not only on a synthetic queue of short requests plus a few long prefills.</li>
+      <li>Keep each turn gated on the previous response. If a faster turn lets the next tool result arrive sooner, the replay should see that.</li>
+      <li>Do not ship a hillclimb win until the replay agrees. A microbenchmark that rewards the wrong wait can hide lost CPU/GPU overlap.</li>
+    </ul>
+    <p>Read the Particle write-up: <a href="https://particle.ai/blog/tracebench-agentic">particle.ai/blog/tracebench-agentic</a>. Source post: <a href="https://x.com/Suhail/status/2135823514016022969">x.com/Suhail/status/2135823514016022969</a>.</p>
+  </section>
+
+  <footer>
+    <p>Sources: <a href="https://x.com/Suhail/status/2135823514016022969">@Suhail announcing TraceBench</a> and <a href="https://particle.ai/blog/tracebench-agentic">Particle’s TraceBench Agentic write-up</a>. Fernbrook Scheduling is fictional. This page is a toy simulation with synthetic data.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

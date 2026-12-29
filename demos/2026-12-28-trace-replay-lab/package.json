@@ -1,0 +1,8 @@
+{
+  "name": "trace-replay-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test check.js"
+  }
+}
