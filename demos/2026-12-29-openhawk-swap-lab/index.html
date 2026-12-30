@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpenHawk Swap Lab — Velvet &amp; Vine Salon</title>
+<meta name="description" content="Velvet &amp; Vine Salon, a fictional 4-location hair salon and spa group, walks through OpenHawk’s 2-line PostHog SDK swap, a booking-funnel sample, an illustrative cost dial, and an agent-style SQL question.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%236b3a4a'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Velvet &amp; Vine Salon, a fictional 4-location hair salon and spa group</p>
+    <h1>OpenHawk Swap Lab</h1>
+    <p class="lede">The booking site and app send product-analytics events. This page keeps the PostHog JS SDK shape, points the two init lines at a placeholder OpenHawk host, and then reads a made-up booking funnel in the browser.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/bensenescu/status/2137626864990744724">@bensenescu</a>, quoting <a href="https://x.com/sshkeda/status/2137624845227618372">@sshkeda</a>:</p>
+    <blockquote>
+      <p>We built OpenHawk, a PostHog alternative that's 10x cheaper and runs entirely in your own Cloudflare account. Keep your PostHog SDK and switch by changing just 2 lines. Open source.</p>
+    </blockquote>
+    <blockquote>
+      <p>This new project takes our $3k/month Posthog bill to under $200/month. OpenHawk was the project we gave Stephen as a work trial. It’s blown past our expectations. Beyond the cost savings, it works better with our agents.</p>
+    </blockquote>
+    <p>The repo is <a href="https://github.com/every-app/openhawk">github.com/every-app/openhawk</a>. Velvet &amp; Vine, the four locations, and every event on this page are made up. Ben’s $3k to under $200 figures are from the quoted post, not from the README.</p>
+  </header>
+
+  <section class="caveat" aria-label="In-browser sample">
+    <p><strong>In-browser sample, not a live OpenHawk install.</strong> This page does not load the PostHog SDK, call OpenHawk, or talk to Cloudflare. Funnel counts come from generated booking events. README cost rows are OpenHawk’s published estimates. Slider values between those rows, and any bill you type, are illustrative. There is no account, tracker, or API key.</p>
+    <noscript>
+      <p>JavaScript draws the funnel, runs the cost dial, and answers the stylist-step question from the sample. Without it, the lesson is the same: OpenHawk’s README says you keep the PostHog SDK and change two init lines, then query the events yourself, including with an agent.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="facts-title">
+    <h2 id="facts-title">What the OpenHawk README actually says</h2>
+    <p>Every technical claim below is from that README unless a sentence says otherwise.</p>
+    <ul class="facts">
+      <li>OpenHawk is described as a PostHog alternative that is 10x cheaper, 10x easier to self-host, and 100% open source.</li>
+      <li>You switch from PostHog by changing 2 lines. You keep the PostHog SDK and your tracking calls.</li>
+      <li>You can see page views, clicks and custom events, build dashboards, query your data with SQL, trace errors down to the line of code, and watch replays of real user sessions.</li>
+      <li>You can connect an agent and ask questions such as “Find where people drop off before they pay, and fix it.”</li>
+      <li>Data stays in your own Cloudflare account. OpenHawk runs on EveryApp, which hosts open source apps in that account and handles sign-in, team access, and MCP.</li>
+      <li>At 5 million events a month, the README says OpenHawk costs over 40x less than PostHog Cloud. Prices are estimates that include session recordings and errors. PostHog prices are for identified events. Anonymous events cost less.</li>
+      <li>OpenHawk’s API uses the same paths as PostHog’s API. The README lists the PostHog features OpenHawk supports and points to Differences from PostHog for the main gaps.</li>
+      <li>If the app is already live, the README says you can migrate incrementally, run both side by side first, and returning visitors won’t count as new people.</li>
+      <li>Tested with posthog-js 1.457.14 and posthog-node 6.8.3. Pageviews and session replay are also tested with posthog-js 1.395.0.</li>
+      <li>OpenHawk isn’t affiliated with or endorsed by PostHog. License: MIT.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="swap-title">
+    <h2 id="swap-title">The 2-line swap</h2>
+    <p>The README says to open the OpenHawk dashboard for your token and address, then change 2 lines. The snippets below use the README placeholders only. Velvet &amp; Vine would paste this where the booking site starts in the browser.</p>
+    <div class="swap-grid">
+      <div class="panel">
+        <h3>Before: PostHog Cloud</h3>
+        <pre class="code" id="swap-before" tabindex="0"></pre>
+      </div>
+      <div class="panel">
+        <h3>After: OpenHawk in your Cloudflare account</h3>
+        <pre class="code" id="swap-after" tabindex="0"></pre>
+      </div>
+    </div>
+    <p class="hint">Changed lines: the project token string, and <code>api_host</code>. <code>defaults: "2025-11-30"</code> stays. Tokens on this page are placeholders, not real keys.</p>
+  </section>
+
+  <section aria-labelledby="features-title">
+    <h2 id="features-title">PostHog features the README marks supported</h2>
+    <p>This is the README compatibility table, not a test of a running OpenHawk project.</p>
+    <ul class="facts compact" id="feature-list"></ul>
+  </section>
+
+  <section aria-labelledby="funnel-title">
+    <h2 id="funnel-title">Booking funnel from sample events</h2>
+    <p>Each made-up visit walks page view → service picked → stylist picked → time picked → booked. Drop-off is computed here from the events that have arrived so far. The README’s agent prompt is about finding where people drop off; this chart is that idea on salon bookings, not a claim that OpenHawk ships a funnel product.</p>
+    <div class="sliders">
+      <div class="slider">
+        <label for="location-filter">Location</label>
+        <select id="location-filter">
+          <option value="all">All four locations</option>
+          <option value="harbor">Harbor Street</option>
+          <option value="maple">Maple Court</option>
+          <option value="riverside">Riverside Walk</option>
+          <option value="oak">Oak Hill</option>
+        </select>
+      </div>
+    </div>
+    <div class="command-row">
+      <button type="button" class="primary" id="play">Play stream</button>
+      <button type="button" id="show-all">Show full sample</button>
+      <button type="button" id="reset-stream">Reset sample</button>
+    </div>
+    <p id="stream-count" class="hint" role="status">0 sample events</p>
+    <svg class="chart" id="funnel-chart" role="img" aria-label="Booking funnel chart"></svg>
+    <div id="funnel-table"></div>
+    <h3>Latest sample events</h3>
+    <ol class="event-log" id="event-log"></ol>
+  </section>
+
+  <section aria-labelledby="cost-title">
+    <h2 id="cost-title">Cost dial</h2>
+    <p>The README table estimates monthly cost at 1, 5, 10, 25, and 50 million events. Move the slider to compare those hosted-SaaS and self-host estimates. Between table rows the page interpolates in a straight line and labels the result illustrative. You can type a hosted bill and a self-host estimate if you want to try Ben’s quoted $3,000 and under $200. Those two numbers are from the post, not from the README, and they are not mapped to an event volume.</p>
+    <div class="sliders">
+      <div class="slider">
+        <label for="events">Monthly events <output id="events-out">5 million events / month</output></label>
+        <input id="events" type="range" min="1" max="50" step="1" value="5">
+      </div>
+      <div class="slider">
+        <label for="hosted-bill">Hosted SaaS bill override (USD / month, optional)</label>
+        <input id="hosted-bill" type="number" min="0" step="1" inputmode="decimal" placeholder="Leave blank to use the README PostHog estimate">
+      </div>
+      <div class="slider">
+        <label for="self-bill">Self-host estimate override (USD / month, optional)</label>
+        <input id="self-bill" type="number" min="0" step="1" inputmode="decimal" placeholder="Leave blank to use the README OpenHawk estimate">
+      </div>
+    </div>
+    <div class="command-row">
+      <button type="button" id="use-ben-bill">Try Ben’s quoted $3,000 vs $200</button>
+      <button type="button" id="reset-cost">Reset README defaults</button>
+    </div>
+    <div class="stats" id="cost-stats"></div>
+    <h3>README estimate table</h3>
+    <div id="cost-table"></div>
+    <div class="panel">
+      <h3>What you take on when you self-host</h3>
+      <ul class="facts">
+        <li><strong>Ops.</strong> The README says OpenHawk runs in your own Cloudflare account, on EveryApp, with sign-in, team access, and MCP handled there. You still own the Cloudflare account the events land in.</li>
+        <li><strong>Upgrades.</strong> The README install path is EveryApp. It does not publish an upgrade SLA. Keeping the app current is part of running it yourself.</li>
+        <li><strong>Data retention.</strong> The README does not state a retention window. Retention is yours to decide and to operate.</li>
+        <li><strong>Privacy ownership.</strong> The README says you keep all your data in your own Cloudflare account, and that you can change anything because OpenHawk is open source. Privacy choices sit with you.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="agent-title">
+    <h2 id="agent-title">Agent-friendly query</h2>
+    <p>The README says you can query your data with SQL, that HawkQL on events is supported, that the Query API is supported, and that agent tools (MCP) are supported. It also says to connect an agent and ask where people drop off. The README does not print a SQL example, so the stylist-step query below is hypothetical. The HTTP example is the Query API curl from OpenHawk’s API docs, which the README links, with placeholders only. This page does not send that request. It answers the question from the sample in the browser.</p>
+    <p><strong>Question:</strong> Which salon location loses the most bookings at the stylist step?</p>
+    <h3>Hypothetical HawkQL-style query</h3>
+    <pre class="code" id="agent-sql" tabindex="0"></pre>
+    <h3>Documented Query API shape (placeholders)</h3>
+    <pre class="code" id="agent-http" tabindex="0"></pre>
+    <div id="agent-answer"></div>
+  </section>
+
+  <section aria-labelledby="gotchas-title">
+    <h2 id="gotchas-title">Gotchas</h2>
+    <div class="caveat">
+      <ul class="facts">
+        <li>README cost rows are estimates. PostHog Cloud figures are for identified events. Anonymous events cost less. Your bill will not match a salon sample on this page.</li>
+        <li>The README lists the PostHog features OpenHawk supports. It says the main differences are on the linked Differences from PostHog page. Check that page before you switch. Features you rely on may not be in that supported list.</li>
+        <li>If the booking site is already live, the README says you can run PostHog and OpenHawk side by side first, and returning visitors won’t count as new people. It does not describe importing historical PostHog events into OpenHawk.</li>
+        <li>The README does not state retention, backup, or upgrade runbooks. Self-hosting means those jobs move to you, along with the Cloudflare account.</li>
+        <li>OpenHawk isn’t affiliated with or endorsed by PostHog.</li>
+        <li>This lab’s funnel chart is computed from custom sample events in the browser. Treat it as a teaching view of drop-off, not as a screenshot of an OpenHawk funnel insight.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="try-title">
+    <h2 id="try-title">Try it on your own stack</h2>
+    <ul class="todo">
+      <li>Read the <a href="https://github.com/every-app/openhawk">OpenHawk README</a> and the Differences from PostHog page it links before you change production init lines.</li>
+      <li>Keep the PostHog SDK. Change only the token and <code>api_host</code> lines the README shows, using the token and address from your OpenHawk dashboard.</li>
+      <li>If the app is live, follow the README’s incremental migrate note and run both side by side first.</li>
+      <li>Ask an agent the drop-off question against your own events. Confirm the answer with SQL you can read.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Sources: <a href="https://x.com/bensenescu/status/2137626864990744724">@bensenescu quoting the OpenHawk launch</a>, <a href="https://x.com/sshkeda/status/2137624845227618372">@sshkeda launching OpenHawk</a>, and <a href="https://github.com/every-app/openhawk">every-app/openhawk</a>. Velvet &amp; Vine Salon is fictional. This page is an in-browser sample with generated events.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
