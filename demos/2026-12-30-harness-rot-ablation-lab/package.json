@@ -1,0 +1,8 @@
+{
+  "name": "harness-rot-ablation-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test check.js"
+  }
+}

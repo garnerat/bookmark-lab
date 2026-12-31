@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Harness Rot Ablation Lab — Fernbrook Landscaping</title>
+<meta name="description" content="Fernbrook Landscaping, a fictional landscaping company, ablates a booking-agent harness one skill, MCP, and AGENTS.md rule at a time and proposes a cleanup PR.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f5d3a'/%3E%3C/svg%3E">
+<link rel="shortcut icon" href="data:,">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Fernbrook Landscaping, a fictional landscaping company</p>
+    <h1>Harness Rot Ablation Lab</h1>
+    <p class="lede">The customer-service and booking agent answers quote requests, schedules mowing and spring cleanups, and handles rain reschedules. The harness around it still carries skills, MCP tools, and AGENTS.md rules written for a mid-2026 model. Toggle pieces, switch model generation, and ablate one component at a time.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/PatrickToulme/status/2137622937284833301">@PatrickToulme</a>:</p>
+    <blockquote>
+      <p>Now that 2027 is almost here it is the perfect time to clean out the rot in your harness.</p>
+      <p>Harnesses accumulate rot and decay, as models improve. Skills, MCPs and AGENTS.md instructions you needed for a model 6 months ago you probably don't even need today. If you are finding new model releases are not living up to the hype your harness might have decayed.</p>
+    </blockquote>
+    <p>Fernbrook, the harness, the eval tasks, and every score on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Simulated example data">
+    <p><strong>Simulated example data, not a live eval.</strong> This page does not call a model, load a skill, or talk to a calendar or CRM. Token counts, pass/fail rows, monthly cost, Keep / Cut / Investigate labels, and the cleanup PR are computed in the browser from a fixed example harness. There is no account, tracker, or API key. Nothing is uploaded.</p>
+    <noscript>
+      <p>JavaScript runs the eval suite, the ablation table, and the cleanup PR. Without it, the lesson is the same: remove each skill, MCP, and AGENTS.md rule one at a time, re-run the evals, and keep only what still earns its place on the current model.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="explain-title">
+    <h2 id="explain-title">What ablation means here</h2>
+    <p>A harness is the scaffolding around the model: instruction files, skills, and tools. As models improve, some of that scaffolding stops helping. Some of it starts getting in the way. Ablation is the check: take one piece out, re-run the same customer tasks, and see whether pass rate and token cost still justify keeping it.</p>
+    <ol class="steps">
+      <li>Start from the harness you actually run, and score a fixed eval suite.</li>
+      <li>Remove one skill, MCP, or AGENTS.md rule. Re-run the same tasks.</li>
+      <li>If the pass rate falls, keep it. If the pass rate holds or rises, cut it. If one task still depends on it, investigate before you delete it.</li>
+      <li>Put the survivors back, then repeat. A needed calendar tool can look unused while a harmful wrapper is still failing the same bookings.</li>
+      <li>Write a cleanup PR that removes the Cut items and leaves Investigate items for a person.</li>
+    </ol>
+    <p>The source post also suggests asking a model to do that pass and open a draft PR. This lab shows the measurement, not that prompt running against a real repo. Source: <a href="https://x.com/PatrickToulme/status/2137622937284833301">x.com/PatrickToulme/status/2137622937284833301</a>.</p>
+  </section>
+
+  <section aria-labelledby="controls-title">
+    <h2 id="controls-title">Model and harness</h2>
+    <p>Switch the model generation, then turn components on or off. Pass rate, tokens per run, and the example monthly cost update immediately. All figures are simulated example data.</p>
+    <fieldset class="model-toggle">
+      <legend>Model generation</legend>
+      <label class="choice"><input type="radio" name="model" value="mid2026"> Mid-2026 model</label>
+      <label class="choice"><input type="radio" name="model" value="current" checked> Current model</label>
+    </fieldset>
+    <p id="model-blurb" class="hint"></p>
+    <div class="command-row">
+      <button type="button" class="primary" id="run-ablation">Run ablation</button>
+      <button type="button" id="apply-cleanup">Apply proposed cleanup</button>
+      <button type="button" id="reset">Reset full harness</button>
+    </div>
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <p id="run-note" class="hint" role="status"></p>
+    <div id="component-list" class="component-list"></div>
+  </section>
+
+  <section aria-labelledby="eval-title">
+    <h2 id="eval-title">Eval suite</h2>
+    <p>Nineteen made-up Fernbrook customer tasks. Each row is pass or fail for the current toggles and model. Simulated example data.</p>
+    <div class="table-wrap">
+      <table class="eval-table">
+        <thead>
+          <tr>
+            <th scope="col">Task</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody id="eval-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="ablation-title">
+    <h2 id="ablation-title">Ablation table</h2>
+    <p>Run ablation removes each component that is currently on, one at a time, from the same baseline. The table is sorted by pass-rate change, then token savings. Keep means the pass rate fell by two or more tasks. Investigate means it fell by one, or the score stayed put while tasks still list that component as required. Cut means the pass rate held or rose and no remaining task still needs the piece.</p>
+    <p class="hint">Leave-one-out from a rotten harness can hide a needed tool. If the XML wrapper is still on, calendar tasks already fail, so turning the calendar off may not move the score. Those rows are Investigate, not Cut. The cleanup PR re-runs ablation after each removal.</p>
+    <div id="ablation-empty" class="panel">Press <strong>Run ablation</strong> to fill this table.</div>
+    <div class="table-wrap" id="ablation-wrap" hidden>
+      <table class="ablation-table">
+        <thead>
+          <tr>
+            <th scope="col">Component</th>
+            <th scope="col">Pass-rate delta</th>
+            <th scope="col">Token savings</th>
+            <th scope="col">Label</th>
+          </tr>
+        </thead>
+        <tbody id="ablation-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="pr-title">
+    <h2 id="pr-title">Proposed cleanup PR</h2>
+    <p>Diff-style list of what to remove and why, plus Investigate and Keep. Simulated example data. Apply proposed cleanup turns the Cut items off so you can see the new pass rate.</p>
+    <pre class="diff" id="cleanup-pr" tabindex="0">Run ablation to generate the cleanup PR.</pre>
+  </section>
+
+  <section aria-labelledby="cost-title">
+    <h2 id="cost-title">How the example cost is counted</h2>
+    <ul class="facts">
+      <li>Tokens per run = model base tokens + 180 task tokens + the token cost of every component that is on.</li>
+      <li>Example volume: 2,400 booking-agent runs a month. Example price: $2.50 per million tokens. Both numbers are invented for the lab.</li>
+      <li>Mid-2026 base is 920 tokens. Current-model base is 880 tokens. Component costs stay the same across models; what changes is whether a task still needs that component, and whether a leftover piece now causes a fail.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="try-title">
+    <h2 id="try-title">Try it on your own harness</h2>
+    <ul class="todo">
+      <li>Write a small eval suite of real tasks your agent already handles: quotes, bookings, reschedules, policy refusals.</li>
+      <li>Remove one skill, MCP, or AGENTS.md rule at a time. Re-run the same suite. Record pass rate and tokens.</li>
+      <li>Re-run after each removal. A tool can look useless while a stale wrapper is still breaking the same calls.</li>
+      <li>Open a cleanup PR that cuts dead weight, keeps what still earns its place, and flags the one-task cases for a person.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Source: <a href="https://x.com/PatrickToulme/status/2137622937284833301">@PatrickToulme on harness rot and ablation</a>. Fernbrook Landscaping is fictional. Every score on this page is simulated example data.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
