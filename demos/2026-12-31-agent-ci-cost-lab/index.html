@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent CI Cost Lab — Tallyroom</title>
+<meta name="description" content="Tallyroom, a fictional 6-person appointment-scheduling startup, stacks seven CI techniques from Vincent Koc’s OpenClaw write-up and watches a made-up weekly runner bill move.">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231d4e6b'/%3E%3C/svg%3E">
+<link rel="shortcut icon" href="data:,">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Tallyroom, a fictional 6-person B2B SaaS startup</p>
+    <h1>Agent CI Cost Lab</h1>
+    <p class="lede">Tallyroom builds appointment-scheduling software. Coding agents open about 120 pull requests a day, and every push still starts a full CI rehearsal. Toggle the seven techniques from Vincent Koc’s OpenClaw write-up and watch runner-hours, the example monthly bill, and median feedback time move.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/BradGroux/status/2138300008214774149">@BradGroux</a>:</p>
+    <blockquote>
+      <p>Want to save yourself billions of tokens over time with your agents on your projects? Have them read this article from Vincent. The frontier models LOVE to test, and the OpenClaw team has perfected testing. The results truly are staggering. I had Codex add it to our workflow.</p>
+    </blockquote>
+    <p>The article is <a href="https://vincent.build/openclaw-ci-cost-reduction/">Making CI faster and 95% cheaper</a> by Vincent Koc. OpenClaw’s Blacksmith runners logged 158,546 hours in the September peak week and 21,395 hours in the latest week: 86.5% less runtime, and 95.5% lower estimated compute value. Tallyroom, the bill, and every number on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Made-up example data">
+    <p><strong>Made-up example data, not a live CI bill.</strong> This page does not talk to GitHub Actions, Blacksmith, or a billing API. Runner-hours, jobs, dollars, feedback time, the dependency graph, and the shard clocks are computed in the browser from a fixed Tallyroom example. The example rate is $0.008 per runner-minute. There is no account, tracker, or API key. Nothing is uploaded.</p>
+    <noscript>
+      <p>JavaScript runs the toggles, the test-selection graph, and the shard packing. Without it, the lesson is the same: delete waste first, put each check at the right stage, stop paying for the same review twice, test the change, catch cheap failures locally, stop rebuilding the same environment, then pack and balance what remains.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="baseline-title">
+    <h2 id="baseline-title">Tallyroom’s baseline week</h2>
+    <p>Six people, about 120 agent PRs a day, and a CI setup that still treats every push as a full rehearsal. These figures are invented for the lab.</p>
+    <div class="stats" id="baseline-stats"></div>
+    <p id="baseline-note" class="hint"></p>
+  </section>
+
+  <section aria-labelledby="techniques-title">
+    <h2 id="techniques-title">Seven techniques</h2>
+    <p>Turn a technique on and the remaining work is multiplied, not subtracted. Two 40% cuts leave 36% of the bill, not 20%. Cache hits help more after test selection, because a small job still pays setup. Packing saves less setup after the suite is already small.</p>
+    <div class="command-row">
+      <button type="button" class="primary" id="all-on">Turn all seven on</button>
+      <button type="button" id="reset">Reset to baseline</button>
+    </div>
+    <div id="technique-list" class="technique-list"></div>
+    <div class="stats" id="live-stats" aria-live="polite"></div>
+    <p id="save-note" class="hint" role="status"></p>
+    <div id="bars" class="bars" aria-label="Before and after comparison"></div>
+  </section>
+
+  <section aria-labelledby="select-title">
+    <h2 id="select-title">Test the change</h2>
+    <p>Tap a file in Tallyroom’s fake repo. Deterministic selection starts with the owning suite, then follows reverse imports. A fixture read from disk has an explicit owner. A lockfile change is uncertain, so the fallback runs the full suite. Shadow-mode predictors would still run every suite while they learn.</p>
+    <div id="module-grid" class="module-grid"></div>
+    <p id="select-status" class="status" role="status"></p>
+    <p id="select-reason" class="hint"></p>
+    <div class="split">
+      <div class="panel">
+        <h3>Selected suites</h3>
+        <ul id="selected-list" class="suite-list"></ul>
+      </div>
+      <div class="panel">
+        <h3>Skipped suites</h3>
+        <ul id="skipped-list" class="suite-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="pack-title">
+    <h2 id="pack-title">Pack and balance shards</h2>
+    <p>Sharding splits the suite. Parallelism is how many of those shards run at once. Wall-clock time is the longest shard, including a made-up 1.5 minutes of setup on each machine. Naive round-robin can stuff one shard; balanced packing puts the next suite on the currently shortest shard.</p>
+    <label class="slider-label" for="shard-range">Shards / machines: <strong id="shard-count-label">4</strong></label>
+    <input id="shard-range" type="range" min="2" max="8" value="4" step="1">
+    <p id="pack-note" class="hint" role="status"></p>
+    <div id="pack-visual" class="pack-visual"></div>
+  </section>
+
+  <section aria-labelledby="try-title">
+    <h2 id="try-title">Try it on your repo</h2>
+    <p>Vincent Koc packed the seven techniques into vstack’s <code>tune-ci</code> skill. The article’s install command is:</p>
+    <pre class="command" id="install-command">npx skills add vincentkoc/vstack --skill tune-ci -y</pre>
+    <div class="command-row">
+      <button type="button" class="primary" id="copy-install">Copy install command</button>
+    </div>
+    <p id="copy-note" class="hint" role="status"></p>
+    <ul class="todo">
+      <li>Measure the current weekly runner-hours, job count, and median feedback time before changing anything.</li>
+      <li>Ask an agent to apply <code>tune-ci</code> in small, reviewable steps. Keep required checks. Run the full suite when selection is uncertain.</li>
+      <li>Compare cost and feedback time against that baseline. A cheaper runner that makes every dependent agent wait longer is not a win.</li>
+    </ul>
+    <p>Source: <a href="https://vincent.build/openclaw-ci-cost-reduction/">vincent.build/openclaw-ci-cost-reduction</a> and the bookmarked post <a href="https://x.com/BradGroux/status/2138300008214774149">x.com/BradGroux/status/2138300008214774149</a>.</p>
+  </section>
+
+  <footer>
+    <p>Tallyroom is fictional. Every runner-hour, dollar, and clock on this page is made-up example data. OpenClaw’s 86.5% runner-hour cut and 95.5% compute-value cut are from Vincent Koc’s article, not from this lab.</p>
+  </footer>
+</main>
+<script src="./model.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
