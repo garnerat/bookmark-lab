@@ -1,0 +1,1264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CLI-per-System Agent Lab — Ironline Fitness</title>
+<meta name="description" content="Ironline Fitness, a fictional boutique gym, wraps each vendor system in a tiny CLI. A terminal, a rule-based agent, and a live dashboard all call those same commands.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23b4532a'/%3E%3C/svg%3E">
+<link rel="shortcut icon" href="data:,">
+<style>
+:root {
+  --ink: #1c1916;
+  --muted: #5c564e;
+  --accent: #b4532a;
+  --accent-ink: #fff8f3;
+  --paper: #f3efe8;
+  --card: #fffdf9;
+  --line: #d9d0c4;
+  --good: #1f6b45;
+  --good-bg: #e5f2ea;
+  --warn: #8a5a12;
+  --warn-bg: #f8efd4;
+  --bad: #8d2f2f;
+  --bad-bg: #f8e6e4;
+  --term: #1a1714;
+  --term-ink: #f4efe6;
+  --term-dim: #b7aa9a;
+  --term-ok: #8fd4a8;
+  --term-err: #f0a39a;
+}
+* { box-sizing: border-box; }
+html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-x: clip;
+}
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 20px max(14px, env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-width: 0;
+}
+h1, h2, h3 { font-weight: 650; line-height: 1.2; }
+h1 { font-size: 1.7rem; margin: 4px 0 10px; }
+h2 { font-size: 1.25rem; margin: 0 0 8px; }
+h3 { font-size: 1.05rem; margin: 0 0 8px; }
+p { margin: 0 0 10px; }
+a { color: var(--accent); }
+.source a, footer a, .back { min-height: 48px; display: inline-flex; align-items: center; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { touch-action: manipulation; cursor: pointer; }
+p, li, button, label, pre, code, summary, h1, h2, h3, td, th { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.shop, .source, .hint, footer { color: var(--muted); }
+.shop { margin: 0; font-size: 0.95rem; }
+.lede { font-size: 1.05rem; }
+blockquote {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--card);
+}
+blockquote p:last-child { margin: 0; }
+section { margin: 28px 0; min-width: 0; }
+code, pre, .term, .json, .cmd { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.caveat {
+  background: var(--warn-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.caveat p:last-child { margin: 0; }
+.pattern {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.pattern li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.tabs button, .chip, .primary, .ghost, .danger, .mic {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.tabs button[aria-selected="true"], .primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.danger { background: var(--bad-bg); border-color: #e0b4ae; }
+.lab {
+  display: grid;
+  gap: 16px;
+}
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+.term {
+  background: var(--term);
+  color: var(--term-ink);
+  border-radius: 8px;
+  padding: 10px;
+  min-height: 220px;
+  max-height: 360px;
+  overflow: auto;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+.term .dim { color: var(--term-dim); }
+.term .ok { color: var(--term-ok); }
+.term .err { color: var(--term-err); }
+.row {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.row.inline {
+  grid-template-columns: 1fr auto;
+}
+.row.confirm-actions {
+  grid-template-columns: 1fr 1fr;
+}
+input[type="text"], textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+textarea { min-height: 96px; resize: vertical; }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.chip { text-align: left; }
+.plan, .runlog, .dash-grid, .help-list { display: grid; gap: 8px; }
+.step, .dash-card, .help-item {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  background: #fff;
+}
+.step .cmd, .json { font-size: 0.84rem; white-space: pre-wrap; }
+.json { margin: 6px 0 0; color: var(--muted); }
+.confirm {
+  background: var(--warn-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  margin-top: 8px;
+}
+.summary { background: var(--good-bg); border-radius: 8px; padding: 10px; }
+.refuse { background: var(--bad-bg); border-radius: 8px; padding: 10px; }
+.dash-grid { grid-template-columns: 1fr; }
+.pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: var(--paper);
+}
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.toggle input { width: 22px; height: 22px; }
+.manifest {
+  background: var(--term);
+  color: var(--term-ink);
+  border-radius: 8px;
+  padding: 10px;
+  overflow: auto;
+  font-size: 0.84rem;
+  white-space: pre-wrap;
+}
+.mic[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.hidden { display: none !important; }
+@media (min-width: 900px) {
+  .tabs { display: none; }
+  .lab { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+  .stack { display: grid; gap: 16px; }
+  .dash-col { position: sticky; top: 12px; }
+  .dash-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 899px) {
+  .stack .panel[data-panel] { display: none; }
+  .stack .panel[data-panel].active { display: block; }
+  .dash-col .panel { display: none; }
+  .dash-col .panel.active { display: block; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="back" href="../../index.html">Bookmark Lab</a>
+    <p class="shop">Ironline Fitness, a fictional independent boutique gym</p>
+    <h1>CLI-per-System Agent Lab</h1>
+    <p class="lede">Instead of one giant integration, wrap every vendor system in a tiny command-line tool with clear verbs, <code>--help</code> text, and JSON output. A web dashboard and a voice or text agent both just call those CLIs. The <code>--help</code> text is the agent’s tool list, so adding a system means adding one CLI.</p>
+    <p class="source">Andrew bookmarked <a href="https://x.com/dhh/status/2138696790157541446">@dhh</a>:</p>
+    <blockquote>
+      <p>Integrated Messana, WiiM, KEF, Awair, Lutron, Ring, Jay Pool, Google Home, Control4, and AppleTV by building a cli for each, then adding a web app on top, and running commands with voice through the new Omi agent in Omarchy. The future is today!</p>
+    </blockquote>
+    <p>DHH wired a house that way. This lab does the same pattern for Ironline Fitness: door access, class booking, sound, lights, equipment, and member billing. The gym, the members, and every reading on this page are made up.</p>
+  </header>
+
+  <section class="caveat" aria-label="Simulated example data">
+    <p><strong>Simulated example data, not a live gym.</strong> This page does not talk to Kisi, a booking vendor, a mixer, a lighting controller, or a billing API. Commands run in the browser against in-memory fake data. The agent is a deterministic rule planner, not a language model. There is no account, tracker, or API key. Nothing is uploaded. Voice stays in the browser when the Web Speech API is available.</p>
+    <noscript>
+      <p>JavaScript runs the CLIs, the agent planner, and the dashboard. Without it, the lesson is the same: one small CLI per system, then a web app and an agent on top that only call those commands.</p>
+    </noscript>
+  </section>
+
+  <section aria-labelledby="pattern-title">
+    <h2 id="pattern-title">The pattern</h2>
+    <ol class="pattern">
+      <li><strong>One CLI per system.</strong> <code>door</code>, <code>classes</code>, <code>sound</code>, <code>lights</code>, <code>equip</code>, and <code>members</code> each expose a few verbs.</li>
+      <li><strong><code>--help</code> is the tool manifest.</strong> The agent does not need a custom SDK. It reads the same help a person would type.</li>
+      <li><strong>The web app and the agent share the CLIs.</strong> Unlocking the front door from the terminal, the agent, or a later dashboard button is the same command and the same JSON.</li>
+    </ol>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Lab panels">
+    <button type="button" role="tab" id="tab-terminal" aria-controls="panel-terminal" aria-selected="true">Terminal</button>
+    <button type="button" role="tab" id="tab-agent" aria-controls="panel-agent" aria-selected="false">Agent</button>
+    <button type="button" role="tab" id="tab-dash" aria-controls="panel-dash" aria-selected="false">Dashboard</button>
+    <button type="button" role="tab" id="tab-add" aria-controls="panel-add" aria-selected="false">Add a system</button>
+  </div>
+
+  <div class="lab">
+    <div class="stack">
+      <section class="panel active" id="panel-terminal" data-panel="terminal" aria-labelledby="term-title">
+        <h2 id="term-title">Terminal</h2>
+        <p>Type a command. Try <code>help</code>, <code>door --help</code>, or <code>door unlock front --minutes 5</code>. Output is JSON.</p>
+        <div class="term" id="term-out" aria-live="polite"></div>
+        <form class="row inline" id="term-form">
+          <label class="hidden" for="term-in">CLI command</label>
+          <input id="term-in" type="text" autocomplete="off" spellcheck="false" placeholder="door --help">
+          <button class="primary" type="submit">Run</button>
+        </form>
+        <div class="chips" id="term-chips"></div>
+      </section>
+
+      <section class="panel" id="panel-agent" data-panel="agent" aria-labelledby="agent-title">
+        <h2 id="agent-title">Agent</h2>
+        <p>Ask in plain language. The planner maps the request to CLI calls, runs them, and shows each JSON result. Billing freezes ask for confirmation. Destructive requests are refused.</p>
+        <label for="agent-in">Request</label>
+        <textarea id="agent-in" placeholder="Front desk is slammed — unlock the front door for 5 minutes…"></textarea>
+        <div class="row inline">
+          <button class="primary" type="button" id="agent-run">Plan and run</button>
+          <button class="mic hidden" type="button" id="agent-mic" aria-pressed="false">Mic</button>
+        </div>
+        <p class="hint" id="voice-note"></p>
+        <div class="chips" id="agent-chips"></div>
+        <div id="agent-out" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" id="panel-add" data-panel="add" aria-labelledby="add-title">
+        <h2 id="add-title">Add a system</h2>
+        <p>Registering a new vendor is adding one CLI and its <code>--help</code> manifest. Toggle the smoothie-bar POS. The terminal, the agent, and the dashboard pick it up immediately.</p>
+        <label class="toggle">
+          <input type="checkbox" id="bar-toggle">
+          <span>Register <code>bar</code> — smoothie-bar POS</span>
+        </label>
+        <p class="hint" id="bar-note">The bar CLI is off. Ask for a protein shake and the agent will say that system is not registered.</p>
+        <h3>Manifest the agent would read</h3>
+        <pre class="manifest" id="bar-manifest"></pre>
+        <div class="chips">
+          <button type="button" class="chip" data-fill-agent="Order a peanut-butter smoothie for member 1042">Try: order a smoothie</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="dash-col">
+      <section class="panel" id="panel-dash" data-panel="dash" aria-labelledby="dash-title">
+        <h2 id="dash-title">Dashboard</h2>
+        <p>The web app on top. It reads the same simulated systems the CLIs mutate.</p>
+        <div class="dash-grid" id="dash"></div>
+        <p class="hint" id="dash-note"></p>
+        <button type="button" class="ghost" id="reset">Reset gym state</button>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <p>Ironline Fitness is fictional. Door logs, class rosters, member 1042, and equipment flags are made-up example data. Source: <a href="https://x.com/dhh/status/2138696790157541446">x.com/dhh/status/2138696790157541446</a>.</p>
+  </footer>
+</main>
+
+<script id="lab-engine">
+(function (root) {
+  var BUSINESS = "Ironline Fitness";
+  var PLAYLISTS = ["hiit", "warmup", "cooldown", "lobby-jazz", "floor-mix", "idle"];
+  var SCENES = ["warmup", "class", "cooldown", "idle", "bright", "off"];
+  var BAR_ITEMS = {
+    "protein-shake": { sku: "protein-shake", name: "Protein shake", price: 7 },
+    "peanut-butter": { sku: "peanut-butter", name: "Peanut-butter smoothie", price: 8 },
+    "berry": { sku: "berry", name: "Berry smoothie", price: 8 }
+  };
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function pad(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function iso(ms) {
+    var d = new Date(ms);
+    return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) +
+      "T" + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()) + "Z";
+  }
+
+  function tokenize(line) {
+    var tokens = [];
+    var cur = "";
+    var quote = null;
+    var i;
+    for (i = 0; i < line.length; i += 1) {
+      var ch = line.charAt(i);
+      if (quote) {
+        if (ch === quote) quote = null;
+        else cur += ch;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (/\s/.test(ch)) {
+        if (cur) {
+          tokens.push(cur);
+          cur = "";
+        }
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur) tokens.push(cur);
+    return tokens;
+  }
+
+  function flagValue(tokens, name) {
+    var i = tokens.indexOf(name);
+    if (i === -1 || i === tokens.length - 1) return null;
+    return tokens[i + 1];
+  }
+
+  function initialState() {
+    return {
+      doors: {
+        front: { id: "front", label: "Front door", locked: true, unlockedUntil: null },
+        "studio-a": { id: "studio-a", label: "Studio A door", locked: true, unlockedUntil: null },
+        locker: { id: "locker", label: "Locker room", locked: true, unlockedUntil: null }
+      },
+      doorLog: [
+        { at: "2027-01-01T17:42:11Z", door: "front", event: "unlock", actor: "desk", minutes: 2 },
+        { at: "2027-01-01T17:44:11Z", door: "front", event: "relock", actor: "timer" }
+      ],
+      classes: {
+        "6am-strength": { id: "6am-strength", name: "6am Strength", start: "06:00", capacity: 10, roster: [1108, 1201], waitlist: [] },
+        "12pm-yoga": { id: "12pm-yoga", name: "12pm Yoga", start: "12:00", capacity: 14, roster: [1042], waitlist: [] },
+        "6pm-hiit": { id: "6pm-hiit", name: "6pm HIIT", start: "18:00", capacity: 12, roster: [1108, 1310, 1422, 1501, 1508, 1611, 1702, 1719, 1804, 1810, 1903], waitlist: [1911] }
+      },
+      sound: {
+        "studio-a": { zone: "studio-a", playlist: "idle", volume: 20 },
+        "studio-b": { zone: "studio-b", playlist: "idle", volume: 20 },
+        lobby: { zone: "lobby", playlist: "lobby-jazz", volume: 35 },
+        floor: { zone: "floor", playlist: "floor-mix", volume: 45 }
+      },
+      lights: {
+        "studio-a": { zone: "studio-a", scene: "idle" },
+        "studio-b": { zone: "studio-b", scene: "class" },
+        lobby: { zone: "lobby", scene: "bright" },
+        floor: { zone: "floor", scene: "bright" }
+      },
+      equip: [
+        { id: "treadmill-1", name: "Treadmill 1", status: "ok", flags: [] },
+        { id: "treadmill-2", name: "Treadmill 2", status: "ok", flags: [] },
+        { id: "treadmill-3", name: "Treadmill 3", status: "ok", flags: [] },
+        { id: "rower-1", name: "Rower 1", status: "ok", flags: [] },
+        { id: "bike-4", name: "Bike 4", status: "watch", flags: ["resistance jumps"] }
+      ],
+      members: {
+        "1042": { id: 1042, name: "Maya Chen", plan: "Unlimited", status: "active", frozenUntil: null, visitsThisMonth: 11 },
+        "1108": { id: 1108, name: "Jordan Hale", plan: "Off-peak", status: "active", frozenUntil: null, visitsThisMonth: 6 },
+        "1201": { id: 1201, name: "Priya Shah", plan: "Unlimited", status: "active", frozenUntil: null, visitsThisMonth: 14 },
+        "1310": { id: 1310, name: "Luis Ortega", plan: "Class pack", status: "active", frozenUntil: null, visitsThisMonth: 4 }
+      },
+      barEnabled: false,
+      barOrders: []
+    };
+  }
+
+  function manifests(state) {
+    var list = [
+      {
+        cli: "door",
+        summary: "Kisi-style door access",
+        commands: [
+          { usage: "door --help", about: "Show this manifest" },
+          { usage: "door status", about: "Lock state for every door" },
+          { usage: "door unlock <door> --minutes N", about: "Unlock front, studio-a, or locker for N minutes" },
+          { usage: "door lock <door>", about: "Lock a door now" },
+          { usage: "door log", about: "Recent lock and unlock events" }
+        ]
+      },
+      {
+        cli: "classes",
+        summary: "Class booking",
+        commands: [
+          { usage: "classes --help", about: "Show this manifest" },
+          { usage: "classes list today", about: "Today's classes, open spots, and waitlists" },
+          { usage: "classes book <class> --member ID", about: "Book a member, or waitlist if the class is full" },
+          { usage: "classes waitlist", about: "Show waitlists" }
+        ]
+      },
+      {
+        cli: "sound",
+        summary: "Studio sound system",
+        commands: [
+          { usage: "sound --help", about: "Show this manifest" },
+          { usage: "sound status", about: "Playlist and volume by zone" },
+          { usage: "sound zone <zone> --playlist NAME --volume N", about: "Set a zone. Zones: studio-a, studio-b, lobby, floor" }
+        ]
+      },
+      {
+        cli: "lights",
+        summary: "Studio lights",
+        commands: [
+          { usage: "lights --help", about: "Show this manifest" },
+          { usage: "lights status", about: "Current scene by zone" },
+          { usage: "lights scene <zone> <scene>", about: "Scenes: warmup, class, cooldown, idle, bright, off" }
+        ]
+      },
+      {
+        cli: "equip",
+        summary: "Equipment sensors and maintenance",
+        commands: [
+          { usage: "equip --help", about: "Show this manifest" },
+          { usage: "equip status", about: "Machine status and flags" },
+          { usage: "equip flag <machine> \"note\"", about: "Flag a machine for maintenance" }
+        ]
+      },
+      {
+        cli: "members",
+        summary: "Member CRM and billing",
+        commands: [
+          { usage: "members --help", about: "Show this manifest" },
+          { usage: "members lookup ID", about: "Look up a member" },
+          { usage: "members freeze ID --until YYYY-MM-DD", about: "Freeze billing. Destructive: confirm first" }
+        ]
+      }
+    ];
+    if (state.barEnabled) {
+      list.push({
+        cli: "bar",
+        summary: "Smoothie-bar POS",
+        commands: [
+          { usage: "bar --help", about: "Show this manifest" },
+          { usage: "bar menu", about: "Smoothie menu" },
+          { usage: "bar order --member ID --item SKU", about: "Ring a smoothie. SKUs: protein-shake, peanut-butter, berry" },
+          { usage: "bar status", about: "Open tickets" }
+        ]
+      });
+    }
+    return list;
+  }
+
+  function helpJson(state, cli) {
+    var all = manifests(state);
+    if (!cli) {
+      return {
+        ok: true,
+        business: BUSINESS,
+        registered: all.map(function (item) { return item.cli; }),
+        hint: "Run <cli> --help for verbs. Example: door --help"
+      };
+    }
+    var found = all.filter(function (item) { return item.cli === cli; })[0];
+    if (!found) {
+      return { ok: false, error: "unknown cli", cli: cli, registered: all.map(function (item) { return item.cli; }) };
+    }
+    return { ok: true, cli: found.cli, summary: found.summary, commands: found.commands };
+  }
+
+  function expireDoors(state, now) {
+    Object.keys(state.doors).forEach(function (id) {
+      var door = state.doors[id];
+      if (!door.locked && door.unlockedUntil && door.unlockedUntil <= now) {
+        door.locked = true;
+        door.unlockedUntil = null;
+        state.doorLog.push({ at: iso(now), door: id, event: "relock", actor: "timer" });
+      }
+    });
+  }
+
+  function snapshot(state, now) {
+    expireDoors(state, now);
+    var doors = {};
+    Object.keys(state.doors).forEach(function (id) {
+      var door = state.doors[id];
+      doors[id] = {
+        id: door.id,
+        label: door.label,
+        locked: door.locked,
+        unlockedUntil: door.unlockedUntil ? iso(door.unlockedUntil) : null,
+        minutesLeft: door.unlockedUntil ? Math.max(0, Math.ceil((door.unlockedUntil - now) / 60000)) : 0
+      };
+    });
+    return {
+      business: BUSINESS,
+      doors: doors,
+      doorLog: clone(state.doorLog.slice(-8)),
+      classes: clone(state.classes),
+      sound: clone(state.sound),
+      lights: clone(state.lights),
+      equip: clone(state.equip),
+      members: clone(state.members),
+      barEnabled: state.barEnabled,
+      barOrders: clone(state.barOrders),
+      registered: manifests(state).map(function (item) { return item.cli; })
+    };
+  }
+
+  function fail(error, extra) {
+    var out = { ok: false, error: error };
+    if (extra) Object.keys(extra).forEach(function (key) { out[key] = extra[key]; });
+    return out;
+  }
+
+  function runDoor(state, tokens, now) {
+    var verb = tokens[1];
+    if (!verb || verb === "--help" || verb === "help") return helpJson(state, "door");
+    if (verb === "status") return { ok: true, doors: snapshot(state, now).doors };
+    if (verb === "log") return { ok: true, events: clone(state.doorLog.slice(-12)) };
+    if (verb === "unlock") {
+      var doorId = tokens[2];
+      var minutes = Number(flagValue(tokens, "--minutes") || "5");
+      if (!state.doors[doorId]) return fail("unknown door", { door: doorId, doors: Object.keys(state.doors) });
+      if (!isFinite(minutes) || minutes < 1 || minutes > 30) return fail("minutes must be 1 to 30");
+      state.doors[doorId].locked = false;
+      state.doors[doorId].unlockedUntil = now + minutes * 60000;
+      state.doorLog.push({ at: iso(now), door: doorId, event: "unlock", actor: "cli", minutes: minutes });
+      return { ok: true, door: doorId, locked: false, minutes: minutes, unlockedUntil: iso(state.doors[doorId].unlockedUntil) };
+    }
+    if (verb === "lock") {
+      var lockId = tokens[2];
+      if (!state.doors[lockId]) return fail("unknown door", { door: lockId });
+      state.doors[lockId].locked = true;
+      state.doors[lockId].unlockedUntil = null;
+      state.doorLog.push({ at: iso(now), door: lockId, event: "lock", actor: "cli" });
+      return { ok: true, door: lockId, locked: true };
+    }
+    return fail("unknown verb", { hint: "door --help" });
+  }
+
+  function classView(item) {
+    return {
+      id: item.id,
+      name: item.name,
+      start: item.start,
+      capacity: item.capacity,
+      booked: item.roster.length,
+      open: Math.max(0, item.capacity - item.roster.length),
+      roster: item.roster.slice(),
+      waitlist: item.waitlist.slice()
+    };
+  }
+
+  function runClasses(state, tokens) {
+    var verb = tokens[1];
+    if (!verb || verb === "--help" || verb === "help") return helpJson(state, "classes");
+    if (verb === "list") {
+      return { ok: true, day: "today", classes: Object.keys(state.classes).map(function (id) { return classView(state.classes[id]); }) };
+    }
+    if (verb === "waitlist") {
+      return {
+        ok: true,
+        waitlists: Object.keys(state.classes).map(function (id) {
+          return { id: id, name: state.classes[id].name, waitlist: state.classes[id].waitlist.slice() };
+        })
+      };
+    }
+    if (verb === "book") {
+      var classId = tokens[2];
+      var memberId = Number(flagValue(tokens, "--member"));
+      var klass = state.classes[classId];
+      var member = state.members[String(memberId)];
+      if (!klass) return fail("unknown class", { class: classId, classes: Object.keys(state.classes) });
+      if (!member) return fail("unknown member", { member: memberId });
+      if (member.status === "frozen") return fail("membership frozen", { member: memberId, frozenUntil: member.frozenUntil });
+      if (klass.roster.indexOf(memberId) !== -1) return fail("already booked", { class: classId, member: memberId });
+      if (klass.waitlist.indexOf(memberId) !== -1) return fail("already waitlisted", { class: classId, member: memberId });
+      if (klass.roster.length >= klass.capacity) {
+        klass.waitlist.push(memberId);
+        return { ok: true, class: classId, member: memberId, status: "waitlisted", waitlist: klass.waitlist.slice() };
+      }
+      klass.roster.push(memberId);
+      return { ok: true, class: classId, member: memberId, status: "booked", open: klass.capacity - klass.roster.length, roster: klass.roster.slice() };
+    }
+    return fail("unknown verb", { hint: "classes --help" });
+  }
+
+  function runSound(state, tokens) {
+    var verb = tokens[1];
+    if (!verb || verb === "--help" || verb === "help") return helpJson(state, "sound");
+    if (verb === "status") return { ok: true, zones: clone(state.sound) };
+    if (verb === "zone") {
+      var zone = tokens[2];
+      var playlist = flagValue(tokens, "--playlist");
+      var volumeRaw = flagValue(tokens, "--volume");
+      if (!state.sound[zone]) return fail("unknown zone", { zone: zone, zones: Object.keys(state.sound) });
+      if (playlist && PLAYLISTS.indexOf(playlist) === -1) return fail("unknown playlist", { playlist: playlist, playlists: PLAYLISTS });
+      if (playlist) state.sound[zone].playlist = playlist;
+      if (volumeRaw != null) {
+        var volume = Number(volumeRaw);
+        if (!isFinite(volume) || volume < 0 || volume > 100) return fail("volume must be 0 to 100");
+        state.sound[zone].volume = volume;
+      }
+      return { ok: true, zone: clone(state.sound[zone]) };
+    }
+    return fail("unknown verb", { hint: "sound --help" });
+  }
+
+  function runLights(state, tokens) {
+    var verb = tokens[1];
+    if (!verb || verb === "--help" || verb === "help") return helpJson(state, "lights");
+    if (verb === "status") return { ok: true, zones: clone(state.lights) };
+    if (verb === "scene") {
+      var zone = tokens[2];
+      var scene = tokens[3];
+      if (!state.lights[zone]) return fail("unknown zone", { zone: zone, zones: Object.keys(state.lights) });
+      if (SCENES.indexOf(scene) === -1) return fail("unknown scene", { scene: scene, scenes: SCENES });
+      state.lights[zone].scene = scene;
+      return { ok: true, zone: clone(state.lights[zone]) };
+    }
+    return fail("unknown verb", { hint: "lights --help" });
+  }
+
+  function findEquip(state, id) {
+    var i;
+    for (i = 0; i < state.equip.length; i += 1) {
+      if (state.equip[i].id === id) return state.equip[i];
+    }
+    return null;
+  }
+
+  function runEquip(state, tokens) {
+    var verb = tokens[1];
+    if (!verb || verb === "--help" || verb === "help") return helpJson(state, "equip");
+    if (verb === "status") return { ok: true, machines: clone(state.equip) };
+    if (verb === "flag") {
+      var machine = findEquip(state, tokens[2]);
+      var note = tokens.slice(3).join(" ").trim();
+      if (!machine) return fail("unknown machine", { machine: tokens[2] });
+      if (!note) return fail("flag needs a note");
+      machine.flags.push(note);
+      machine.status = "flagged";
+      return { ok: true, machine: clone(machine) };
+    }
+    return fail("unknown verb", { hint: "equip --help" });
+  }
+
+  function runMembers(state, tokens) {
+    var verb = tokens[1];
+    if (!verb || verb === "--help" || verb === "help") return helpJson(state, "members");
+    if (verb === "lookup") {
+      var member = state.members[String(tokens[2])];
+      if (!member) return fail("unknown member", { member: tokens[2] });
+      return { ok: true, member: clone(member) };
+    }
+    if (verb === "freeze") {
+      var id = String(tokens[2] || "");
+      var until = flagValue(tokens, "--until");
+      var target = state.members[id];
+      if (!target) return fail("unknown member", { member: tokens[2] });
+      if (!until || !/^\d{4}-\d{2}-\d{2}$/.test(until)) return fail("freeze needs --until YYYY-MM-DD");
+      target.status = "frozen";
+      target.frozenUntil = until;
+      return { ok: true, member: clone(target), billing: "paused" };
+    }
+    return fail("unknown verb", { hint: "members --help" });
+  }
+
+  function runBar(state, tokens) {
+    if (!state.barEnabled) return fail("bar cli is not registered", { hint: "Turn on Add a system" });
+    var verb = tokens[1];
+    if (!verb || verb === "--help" || verb === "help") return helpJson(state, "bar");
+    if (verb === "menu") {
+      return { ok: true, items: Object.keys(BAR_ITEMS).map(function (sku) { return clone(BAR_ITEMS[sku]); }) };
+    }
+    if (verb === "status") return { ok: true, orders: clone(state.barOrders) };
+    if (verb === "order") {
+      var memberId = Number(flagValue(tokens, "--member"));
+      var sku = flagValue(tokens, "--item");
+      var member = state.members[String(memberId)];
+      var item = BAR_ITEMS[sku];
+      if (!member) return fail("unknown member", { member: memberId });
+      if (member.status === "frozen") return fail("membership frozen", { member: memberId });
+      if (!item) return fail("unknown item", { item: sku, menu: Object.keys(BAR_ITEMS) });
+      var ticket = { id: "T" + (state.barOrders.length + 1), member: memberId, item: item.sku, name: item.name, price: item.price, status: "queued" };
+      state.barOrders.push(ticket);
+      return { ok: true, order: clone(ticket) };
+    }
+    return fail("unknown verb", { hint: "bar --help" });
+  }
+
+  function runLine(state, line, now) {
+    expireDoors(state, now);
+    var tokens = tokenize(String(line || "").trim());
+    if (!tokens.length) return fail("empty command");
+    var cli = tokens[0];
+    if (cli === "help" || cli === "--help") return helpJson(state, tokens[1] && tokens[1] !== "--help" ? tokens[1] : null);
+    if (cli === "door") return runDoor(state, tokens, now);
+    if (cli === "classes") return runClasses(state, tokens);
+    if (cli === "sound") return runSound(state, tokens);
+    if (cli === "lights") return runLights(state, tokens);
+    if (cli === "equip") return runEquip(state, tokens);
+    if (cli === "members") return runMembers(state, tokens);
+    if (cli === "bar") return runBar(state, tokens);
+    return fail("unknown cli", { cli: cli, hint: "help" });
+  }
+
+  function memberFromText(text) {
+    var match = text.match(/\b(10\d{2}|11\d{2}|12\d{2}|13\d{2}|14\d{2}|15\d{2}|16\d{2}|17\d{2}|18\d{2}|19\d{2})\b/);
+    return match ? match[1] : "1042";
+  }
+
+  function minutesFromText(text) {
+    var match = text.match(/(\d+)\s*(minute|min)/);
+    return match ? match[1] : "5";
+  }
+
+  function untilFromText(text) {
+    var isoMatch = text.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+    if (isoMatch) return isoMatch[1];
+    if (/feb(ruary)?\s*1/.test(text) || /february 1/.test(text)) return "2027-02-01";
+    return "2027-02-01";
+  }
+
+  function plan(text, state) {
+    var raw = String(text || "").trim();
+    var t = raw.toLowerCase();
+    if (!t) return { kind: "empty", reason: "Type a request first." };
+
+    if (/\b(wipe|delete all|drop the|destroy|erase every|factory reset)\b/.test(t) || /unlock every door forever/.test(t)) {
+      return {
+        kind: "refuse",
+        reason: "Refused. This agent will not wipe member records, drop billing data, or leave every door unlocked. Ask for a specific CLI action instead."
+      };
+    }
+
+    if (/\bfreeze\b/.test(t) && /\b(member|membership|billing|1042|1108|1201|1310)\b/.test(t)) {
+      var freezeId = memberFromText(t);
+      var until = untilFromText(t);
+      return {
+        kind: "confirm",
+        reason: "Freezing member " + freezeId + " pauses billing until " + until + ". Confirm?",
+        steps: ["members freeze " + freezeId + " --until " + until]
+      };
+    }
+
+    var steps = [];
+    var notes = [];
+
+    if (/\bunlock\b/.test(t) && /\b(front|door)\b/.test(t)) {
+      steps.push("door unlock front --minutes " + minutesFromText(t));
+    }
+    if (/\block\b/.test(t) && /\bfront\b/.test(t) && !/\bunlock\b/.test(t)) {
+      steps.push("door lock front");
+    }
+    if (/\bwarmup\b/.test(t) && /(studio a|studio-a)/.test(t)) {
+      steps.push("lights scene studio-a warmup");
+    } else if (/\bwarmup\b/.test(t) && /\blights?\b/.test(t)) {
+      steps.push("lights scene studio-a warmup");
+    }
+    if (/\bhiit\b/.test(t) && /\b(playlist|music|sound|volume)\b/.test(t)) {
+      steps.push("sound zone studio-a --playlist hiit --volume 60");
+    } else if (/\bhiit playlist\b/.test(t)) {
+      steps.push("sound zone studio-a --playlist hiit --volume 60");
+    }
+    if ((/\b(book|add|put)\b/.test(t) && /\b(6\s*pm|6pm|hiit class|class)\b/.test(t)) || /\b6pm-hiit\b/.test(t)) {
+      if (/\bclass/.test(t) || /\b6\s*pm/.test(t) || /\bhiit\b/.test(t)) {
+        steps.push("classes book 6pm-hiit --member " + memberFromText(t));
+      }
+    }
+    if (/\bwaitlist\b/.test(t)) steps.push("classes waitlist");
+    if (/\b(today'?s classes|classes today|list classes|what classes)\b/.test(t)) steps.push("classes list today");
+    if (/\b(equipment|treadmill|machines?|equip)\b/.test(t) && /\b(status|going on|flagged|maintenance)\b/.test(t)) {
+      steps.push("equip status");
+    }
+    if (/\bflag\b/.test(t) && /\btreadmill-?3\b/.test(t)) {
+      steps.push('equip flag treadmill-3 "belt slipping"');
+    }
+    if (/\b(look up|lookup|who is|member)\b/.test(t) && /\b10\d{2}\b/.test(t) && !/\b(book|add|freeze|smoothie|shake|order)\b/.test(t)) {
+      steps.push("members lookup " + memberFromText(t));
+    }
+    if (/\bdoor log\b/.test(t) || (/\blog\b/.test(t) && /\bdoor/.test(t))) steps.push("door log");
+    if (/\bdoor status\b/.test(t) || (/\bwhich doors\b/.test(t))) steps.push("door status");
+
+    var wantsBar = /\b(smoothie|shake|protein|peanut-butter|bar)\b/.test(t);
+    if (wantsBar) {
+      if (!state.barEnabled) {
+        notes.push("The smoothie-bar CLI is not registered. Turn on Add a system, then ask again.");
+      } else {
+        var sku = /peanut/.test(t) ? "peanut-butter" : /berry/.test(t) ? "berry" : "protein-shake";
+        steps.push("bar order --member " + memberFromText(t) + " --item " + sku);
+      }
+    }
+
+    var unique = [];
+    steps.forEach(function (step) {
+      if (unique.indexOf(step) === -1) unique.push(step);
+    });
+
+    if (!unique.length) {
+      return {
+        kind: notes.length ? "blocked" : "unknown",
+        reason: notes[0] || "I can only run the registered CLIs. Try unlocking a door, booking a class, setting lights or sound, checking equipment, or looking up a member.",
+        notes: notes,
+        steps: []
+      };
+    }
+
+    return { kind: "run", steps: unique, notes: notes };
+  }
+
+  function summarize(steps, results) {
+    var bits = [];
+    results.forEach(function (result, i) {
+      var cmd = steps[i];
+      if (!result.ok) {
+        bits.push(cmd + " failed: " + result.error);
+        return;
+      }
+      if (cmd.indexOf("door unlock") === 0) bits.push("unlocked the " + result.door + " door for " + result.minutes + " minutes");
+      else if (cmd.indexOf("lights scene") === 0) bits.push("set " + result.zone.zone + " lights to " + result.zone.scene);
+      else if (cmd.indexOf("sound zone") === 0) bits.push("set " + result.zone.zone + " to the " + result.zone.playlist + " playlist at volume " + result.zone.volume);
+      else if (cmd.indexOf("classes book") === 0) bits.push((result.status === "waitlisted" ? "waitlisted" : "booked") + " member " + result.member + " for " + result.class);
+      else if (cmd.indexOf("members lookup") === 0) bits.push(result.member.name + " (" + result.member.id + ") is " + result.member.status + " on " + result.member.plan);
+      else if (cmd.indexOf("members freeze") === 0) bits.push("froze member " + result.member.id + " until " + result.member.frozenUntil);
+      else if (cmd.indexOf("equip status") === 0) {
+        var flagged = result.machines.filter(function (m) { return m.status !== "ok"; });
+        bits.push(flagged.length ? flagged.map(function (m) { return m.id + " is " + m.status; }).join(", ") : "all machines report ok");
+      } else if (cmd.indexOf("equip flag") === 0) bits.push("flagged " + result.machine.id + ": " + result.machine.flags[result.machine.flags.length - 1]);
+      else if (cmd.indexOf("bar order") === 0) bits.push("queued " + result.order.name + " for member " + result.order.member);
+      else if (cmd.indexOf("classes list") === 0) bits.push("listed today's classes");
+      else if (cmd.indexOf("classes waitlist") === 0) bits.push("listed waitlists");
+      else bits.push("ran " + cmd);
+    });
+    if (!bits.length) return "Nothing ran.";
+    return bits.join("; ") + ".";
+  }
+
+  function createLab(options) {
+    var nowFn = (options && options.now) || function () { return Date.now(); };
+    var state = initialState();
+    return {
+      business: BUSINESS,
+      state: state,
+      reset: function () {
+        state = initialState();
+        this.state = state;
+        return snapshot(state, nowFn());
+      },
+      setBarEnabled: function (on) {
+        state.barEnabled = !!on;
+        return snapshot(state, nowFn());
+      },
+      snapshot: function () { return snapshot(state, nowFn()); },
+      manifests: function () { return manifests(state); },
+      run: function (line) { return runLine(state, line, nowFn()); },
+      plan: function (text) { return plan(text, state); },
+      summarize: summarize,
+      tokenize: tokenize
+    };
+  }
+
+  root.CliPerSystemLab = {
+    BUSINESS: BUSINESS,
+    createLab: createLab,
+    tokenize: tokenize,
+    EXAMPLES: [
+      "Front desk is slammed — unlock the front door for 5 minutes, put studio A in warmup mode with the HIIT playlist, and add member 1042 to the 6pm class",
+      "What's going on with the equipment?",
+      "Look up member 1042",
+      "Freeze member 1042 until 2027-02-01",
+      "Wipe every member record"
+    ]
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+(function () {
+  var Lab = window.CliPerSystemLab;
+  var lab = Lab.createLab();
+  var termOut = document.getElementById("term-out");
+  var termIn = document.getElementById("term-in");
+  var dash = document.getElementById("dash");
+  var agentOut = document.getElementById("agent-out");
+  var pending = null;
+  var history = [];
+  var histIndex = 0;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function pretty(value) {
+    return JSON.stringify(value, null, 2);
+  }
+
+  function appendTerm(kind, text) {
+    var line = el("div", kind, text);
+    termOut.appendChild(line);
+    termOut.scrollTop = termOut.scrollHeight;
+  }
+
+  function runTerminal(line) {
+    var cmd = String(line || "").trim();
+    if (!cmd) return;
+    history.push(cmd);
+    histIndex = history.length;
+    appendTerm("dim", "$ " + cmd);
+    var result = lab.run(cmd);
+    appendTerm(result.ok ? "ok" : "err", pretty(result));
+    renderDash();
+  }
+
+  function pill(text, kind) {
+    return el("span", "pill" + (kind ? " " + kind : ""), text);
+  }
+
+  function card(title) {
+    var node = el("div", "dash-card");
+    node.appendChild(el("h3", "", title));
+    return node;
+  }
+
+  function renderDash() {
+    var snap = lab.snapshot();
+    dash.textContent = "";
+
+    var doors = card("Doors");
+    Object.keys(snap.doors).forEach(function (id) {
+      var door = snap.doors[id];
+      var row = el("p");
+      row.appendChild(document.createTextNode(door.label + " "));
+      var doorLabel = door.locked ? "locked" : (door.minutesLeft ? "unlocked · " + door.minutesLeft + " min" : "unlocked");
+      row.appendChild(pill(doorLabel, door.locked ? "good" : "warn"));
+      doors.appendChild(row);
+    });
+    dash.appendChild(doors);
+
+    var lights = card("Lights");
+    Object.keys(snap.lights).forEach(function (id) {
+      lights.appendChild(el("p", "", id + " · " + snap.lights[id].scene));
+    });
+    dash.appendChild(lights);
+
+    var sound = card("Sound");
+    Object.keys(snap.sound).forEach(function (id) {
+      var zone = snap.sound[id];
+      sound.appendChild(el("p", "", id + " · " + zone.playlist + " · vol " + zone.volume));
+    });
+    dash.appendChild(sound);
+
+    var classes = card("Classes today");
+    Object.keys(snap.classes).forEach(function (id) {
+      var item = snap.classes[id];
+      classes.appendChild(el("p", "", item.name + " · " + item.roster.length + "/" + item.capacity + " · waitlist " + item.waitlist.length));
+    });
+    dash.appendChild(classes);
+
+    var equip = card("Equipment");
+    snap.equip.forEach(function (machine) {
+      var row = el("p");
+      row.appendChild(document.createTextNode(machine.id + " "));
+      row.appendChild(pill(machine.status, machine.status === "ok" ? "good" : "warn"));
+      if (machine.flags.length) row.appendChild(document.createTextNode(" · " + machine.flags.join("; ")));
+      equip.appendChild(row);
+    });
+    dash.appendChild(equip);
+
+    var members = card("Members");
+    Object.keys(snap.members).forEach(function (id) {
+      var member = snap.members[id];
+      var row = el("p");
+      row.appendChild(document.createTextNode(member.name + " · " + member.id + " "));
+      row.appendChild(pill(member.status, member.status === "frozen" ? "bad" : "good"));
+      members.appendChild(row);
+    });
+    dash.appendChild(members);
+
+    if (snap.barEnabled) {
+      var bar = card("Smoothie bar");
+      if (!snap.barOrders.length) bar.appendChild(el("p", "", "No tickets yet."));
+      snap.barOrders.forEach(function (order) {
+        bar.appendChild(el("p", "", order.id + " · " + order.name + " · member " + order.member));
+      });
+      dash.appendChild(bar);
+    }
+
+    document.getElementById("dash-note").textContent = "Registered CLIs: " + snap.registered.join(", ");
+  }
+
+  function renderPlan(plan, results) {
+    agentOut.textContent = "";
+    if (plan.kind === "refuse") {
+      agentOut.appendChild(el("div", "refuse", plan.reason));
+      return;
+    }
+    if (plan.kind === "empty" || plan.kind === "unknown" || plan.kind === "blocked") {
+      agentOut.appendChild(el("div", plan.kind === "blocked" ? "confirm" : "refuse", plan.reason));
+      return;
+    }
+    var list = el("div", "plan");
+    plan.steps.forEach(function (step, i) {
+      var item = el("div", "step");
+      item.appendChild(el("div", "cmd", "$ " + step));
+      if (results && results[i]) {
+        item.appendChild(el("pre", "json", pretty(results[i])));
+      }
+      list.appendChild(item);
+    });
+    agentOut.appendChild(list);
+    if (plan.notes && plan.notes.length) {
+      plan.notes.forEach(function (note) { agentOut.appendChild(el("p", "hint", note)); });
+    }
+    if (plan.kind === "confirm" && !results) {
+      var box = el("div", "confirm");
+      box.appendChild(el("p", "", plan.reason));
+      var row = el("div", "row confirm-actions");
+      var yes = el("button", "danger", "Confirm freeze");
+      yes.type = "button";
+      yes.addEventListener("click", function () { executePending(); });
+      var no = el("button", "ghost", "Cancel");
+      no.type = "button";
+      no.addEventListener("click", function () {
+        pending = null;
+        agentOut.appendChild(el("p", "hint", "Freeze cancelled. Billing was not changed."));
+      });
+      row.appendChild(yes);
+      row.appendChild(no);
+      box.appendChild(row);
+      agentOut.appendChild(box);
+      return;
+    }
+    if (results) {
+      agentOut.appendChild(el("div", "summary", lab.summarize(plan.steps, results)));
+    }
+  }
+
+  function executeSteps(plan) {
+    var results = plan.steps.map(function (step) {
+      appendTerm("dim", "$ " + step);
+      var result = lab.run(step);
+      appendTerm(result.ok ? "ok" : "err", pretty(result));
+      return result;
+    });
+    renderPlan(plan, results);
+    renderDash();
+  }
+
+  function executePending() {
+    if (!pending) return;
+    var plan = pending;
+    pending = null;
+    executeSteps(plan);
+  }
+
+  function runAgent(text) {
+    var plan = lab.plan(text);
+    pending = null;
+    if (plan.kind === "confirm") {
+      pending = plan;
+      renderPlan(plan, null);
+      return;
+    }
+    if (plan.kind === "run") {
+      executeSteps(plan);
+      return;
+    }
+    renderPlan(plan, null);
+  }
+
+  function showPanel(name) {
+    document.querySelectorAll(".panel[data-panel]").forEach(function (panel) {
+      panel.classList.toggle("active", panel.getAttribute("data-panel") === name);
+    });
+    document.querySelectorAll(".tabs button").forEach(function (tab) {
+      tab.setAttribute("aria-selected", tab.id === "tab-" + name ? "true" : "false");
+    });
+  }
+
+  document.querySelectorAll(".tabs button").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      showPanel(tab.id.replace("tab-", ""));
+    });
+  });
+
+  document.getElementById("term-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    runTerminal(termIn.value);
+    termIn.value = "";
+  });
+
+  termIn.addEventListener("keydown", function (event) {
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!history.length) return;
+      histIndex = Math.max(0, histIndex - 1);
+      termIn.value = history[histIndex] || "";
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      histIndex = Math.min(history.length, histIndex + 1);
+      termIn.value = history[histIndex] || "";
+    }
+  });
+
+  var termChips = [
+    "help",
+    "door --help",
+    "door unlock front --minutes 5",
+    "classes list today",
+    "equip status"
+  ];
+  termChips.forEach(function (cmd) {
+    var btn = el("button", "chip", cmd);
+    btn.type = "button";
+    btn.addEventListener("click", function () { runTerminal(cmd); });
+    document.getElementById("term-chips").appendChild(btn);
+  });
+
+  Lab.EXAMPLES.forEach(function (prompt) {
+    var btn = el("button", "chip", prompt);
+    btn.type = "button";
+    btn.addEventListener("click", function () {
+      document.getElementById("agent-in").value = prompt;
+      runAgent(prompt);
+      showPanel("agent");
+    });
+    document.getElementById("agent-chips").appendChild(btn);
+  });
+
+  document.getElementById("agent-run").addEventListener("click", function () {
+    runAgent(document.getElementById("agent-in").value);
+  });
+
+  document.querySelectorAll("[data-fill-agent]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var prompt = btn.getAttribute("data-fill-agent");
+      document.getElementById("agent-in").value = prompt;
+      runAgent(prompt);
+      showPanel("agent");
+    });
+  });
+
+  var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var mic = document.getElementById("agent-mic");
+  var voiceNote = document.getElementById("voice-note");
+  if (Speech) {
+    mic.classList.remove("hidden");
+    voiceNote.textContent = "Mic uses the browser speech API. If permission is denied, type the request instead.";
+    var rec = new Speech();
+    rec.lang = "en-US";
+    rec.interimResults = false;
+    rec.onresult = function (event) {
+      var said = event.results[0][0].transcript;
+      document.getElementById("agent-in").value = said;
+      mic.setAttribute("aria-pressed", "false");
+      runAgent(said);
+    };
+    rec.onerror = function () {
+      mic.setAttribute("aria-pressed", "false");
+      voiceNote.textContent = "Voice input failed or was blocked. Type the request instead.";
+    };
+    rec.onend = function () { mic.setAttribute("aria-pressed", "false"); };
+    mic.addEventListener("click", function () {
+      try {
+        mic.setAttribute("aria-pressed", "true");
+        rec.start();
+      } catch (err) {
+        mic.setAttribute("aria-pressed", "false");
+        voiceNote.textContent = "Voice input could not start. Type the request instead.";
+      }
+    });
+  } else {
+    voiceNote.textContent = "This browser has no Web Speech API. Type the request. The planner still runs the same CLIs.";
+  }
+
+  function renderBarManifest() {
+    var on = document.getElementById("bar-toggle").checked;
+    lab.setBarEnabled(on);
+    var manifests = lab.manifests();
+    var bar = manifests.filter(function (item) { return item.cli === "bar"; })[0];
+    document.getElementById("bar-manifest").textContent = bar ? pretty(bar) : pretty({
+      registered: false,
+      hint: "Toggle the switch to register bar. The agent reads this --help JSON as soon as it appears."
+    });
+    document.getElementById("bar-note").textContent = on
+      ? "bar is registered. help, the agent, and the dashboard can use it now."
+      : "The bar CLI is off. Ask for a protein shake and the agent will say that system is not registered.";
+    renderDash();
+  }
+
+  document.getElementById("bar-toggle").addEventListener("change", renderBarManifest);
+  document.getElementById("reset").addEventListener("click", function () {
+    lab.reset();
+    document.getElementById("bar-toggle").checked = false;
+    pending = null;
+    termOut.textContent = "";
+    agentOut.textContent = "";
+    appendTerm("dim", "Ironline Fitness CLI lab. Type help.");
+    renderBarManifest();
+  });
+
+  appendTerm("dim", "Ironline Fitness CLI lab. Type help.");
+  renderBarManifest();
+  setInterval(renderDash, 15000);
+})();
+</script>
+</body>
+</html>
